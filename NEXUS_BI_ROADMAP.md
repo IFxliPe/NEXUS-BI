@@ -23,7 +23,7 @@ Status words used below:
 | Floating interface cards | **Done.** Three cards, each marked Planned, no business figures. | Same |
 | Automated tests | **Planned.** There are no frontend or backend tests. | No `tests/`, no test script |
 | Continuous integration | **Planned.** | No `.github/workflows` |
-| Git | Local commits only. Nothing has been pushed. | `git status` |
+| Git | Milestone 1 is pushed to `origin/main` (2026-11-30). Each later push needs the owner's authorisation. | `git status` |
 
 Known technical debt:
 
