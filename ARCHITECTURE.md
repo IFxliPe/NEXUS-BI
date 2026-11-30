@@ -20,7 +20,7 @@ backend/    FastAPI, Pydantic (Python 3.15 virtual environment in backend/.venv)
 
 | Part | State |
 |---|---|
-| Frontend | Design foundation, `/design` reference page, Intelligence Sphere. Home page still shows the first hero (to be replaced in Milestone 1). |
+| Frontend | Home page (hero with the Intelligence Sphere, its time ring and three Planned cards; planned capabilities section), `/design` reference page. |
 | Backend | One endpoint: `GET /api/v1/health` returns `{"status": "ok"}`. |
 | Database | **Planned.** None is needed yet. |
 | Automated tests, CI | **Planned.** |
@@ -32,17 +32,16 @@ frontend/src/
 ├── app/
 │   ├── layout.tsx          fonts (Anybody, Geist), metadata, skip link
 │   ├── globals.css         design tokens and base styles (Tailwind 4 @theme)
-│   ├── page.tsx            home page (first hero, to be replaced)
+│   ├── page.tsx            home page: hero and planned capabilities
 │   ├── design/page.tsx     reference page: colours, type, spacing, spheres
 │   └── lab/                development-only tools (404 in production builds)
 └── components/
     ├── layout/             SiteHeader, SiteFooter (server components)
-    ├── sections/           Hero (server component)
-    ├── flow/               first hero (tangled strands). To be deleted.
+    ├── sections/           Hero, PlannedCards, Capabilities (server components)
     └── visualization/      the Intelligence Sphere (see below)
 ```
 
-Server components are the default. Only code that needs the browser is a client component: today, `IntelligenceSphere` and the old `FlowBackdrop`.
+Server components are the default. Only code that needs the browser is a client component: today, only `IntelligenceSphere`.
 
 ## Design system
 
@@ -59,7 +58,7 @@ Tokens live in `globals.css` and become Tailwind utilities.
 
 | File | Responsibility |
 |---|---|
-| `sphere-engine.ts` | Pure logic, no DOM. Creates the particles (deterministic, seeded), projects them to 2D with perspective and lighting, and defines the motion (breathing, a brighter band, drifting particles, thinning). Exports the lighting and motion constants. |
+| `sphere-engine.ts` | Pure logic, no DOM. Creates the particles (deterministic, seeded), including the orbital time ring, projects them to 2D with perspective and lighting, and defines the motion (breathing, a brighter band, drifting particles, the ring's own turn, thinning). Exports the lighting and motion constants. |
 | `sphere-surface.ts` | The `SphereSurface` interface and `createSphereSurface()`: tries WebGL2, falls back to Canvas 2D. |
 | `sphere-webgl.ts` | WebGL2 renderer. The vertex shader repeats the engine's projection and lighting on the GPU. |
 | `sphere-canvas.ts` | Canvas 2D renderer (CPU projection, batched drawing). Fallback, and the still image for reduced motion. |
@@ -72,11 +71,17 @@ Behaviour of the component:
 - Reduced motion: Canvas 2D, one still image, no loop; switches live if the preference changes.
 - If WebGL loses its context and it does not return within 3 seconds, it switches to Canvas 2D.
 - If frames are slow, it draws an even share of the particles; in the worst case it stops on the still image.
-- Particle count by size: 16,000 (560 px and wider), 8,000 (400 to 559 px), 3,500 (smaller).
+- Particle count by size: 16,000 (560 px and wider), 8,000 (400 to 559 px), 3,500 (smaller), plus the time ring: 1,500, 1,000 and 700.
+
+The orbital time ring is a fourth particle layer (`LAYER_RING`) in the same data, so both renderers draw it through their normal path. It lies in the sphere's equatorial plane, so the view's tilt shows its near half in front of the sphere and its far half behind. Depth is drawn, not computed by a depth buffer: far-half particles are dimmed where they fall inside the sphere's disc. It is an open arc with 60 graduation marks (every fifth one longer and gold), brightest at its leading "now" mark. It turns with the sphere plus one extra turn every 240 seconds, and stands still with reduced motion. Its particles come from a separate random seed, so adding it did not change the approved sphere.
 
 Why a hybrid: measured on one machine, Canvas 2D reached 8 to 29 fps with the approved density and WebGL2 held the display refresh rate. Evidence and method: `docs/reviews/WEBGL2_PERFORMANCE_EVALUATION.md`.
 
 Known constraint: the shader formulas and `projectSphere()` must change together. The pixel comparison in the review document is the check; an automated test is planned (Milestone 9).
+
+## Home page
+
+`Hero` (server component) places the text and the stage. The stage holds `IntelligenceSphere` (decorative, hidden from screen readers) and `PlannedCards`. From 1024 px wide: text on the left, the stage on the right with three cards placed around the sphere. Below that: the stage first, one card in the page flow under the sphere, then the text. The cards are a dark translucent surface without a blur (a blur over an animated canvas costs every frame); their text contrast is calculated for the worst case of a white particle behind them. `Capabilities` is a light section with the five planned capabilities, the target of the call to action.
 
 ## Backend
 

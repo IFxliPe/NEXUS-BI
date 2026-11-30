@@ -1,7 +1,7 @@
 // Pure logic for the NEXUS BI Intelligence Sphere.
 // No React, no DOM, no canvas. It creates the particles and projects them to
-// 2D with lighting. Any renderer (Canvas 2D today, Three.js later) can draw
-// the result.
+// 2D with lighting. Both renderers (WebGL2 and Canvas 2D) draw the result;
+// the WebGL2 vertex shader repeats projectSphere() on the GPU.
 //
 // Coordinates: the sphere has radius 1 and is centred on the origin.
 // +x is right, +y is up, +z points toward the viewer.
@@ -13,6 +13,19 @@ export const PARTICLE_COUNTS: Record<SphereQuality, number> = {
   medium: 8000,
   low: 3500,
 };
+
+/**
+ * Particles of the orbital time ring, by quality. They are added to the sphere
+ * particles above (the sphere counts stay as approved).
+ */
+export const RING_COUNTS: Record<SphereQuality, number> = {
+  high: 1500,
+  medium: 1000,
+  low: 700,
+};
+
+/** The most particles any quality has: sphere plus ring. Sizes the buffers. */
+export const MAX_PARTICLES = PARTICLE_COUNTS.high + RING_COUNTS.high;
 
 /** Pick a quality from the size (in CSS pixels) the sphere is drawn at. */
 export function qualityForSize(sizePx: number): SphereQuality {
@@ -47,6 +60,26 @@ export const TONE_SHARE: readonly number[] = [0.38, 0.27, 0.14, 0.13, 0.08];
 export const LAYER_SURFACE = 0;
 export const LAYER_INTERIOR = 1;
 export const LAYER_HALO = 2;
+// The orbital time ring: a thin line of particles with graduation marks that
+// circles the sphere in its equatorial plane. Seen from above (the view's
+// pitch), its near half passes in front of the sphere and its far half behind.
+export const LAYER_RING = 3;
+
+// Ring geometry, in sphere radii, and motion.
+export const RING_RADIUS = 1.4;
+// The ring is an open arc: a timeline has a start. This share of the circle is
+// empty, just behind the leading "now" mark.
+const RING_GAP = 0.07;
+const RING_TICKS = 60; // graduation marks along the arc
+const RING_MAJOR_EVERY = 5; // every fifth mark is longer and gold
+// The ring turns a little on its own, on top of the sphere's turn, so the two
+// read as separate objects. Seconds per extra turn.
+export const RING_SPIN_PERIOD = 240;
+// Light of the ring. The far half is dimmed where the sphere covers it.
+export const RING_ALPHA = 0.7;
+export const RING_OCCLUDED = 0.1;
+// The far half is also a little dimmer where nothing covers it.
+export const RING_FAR = 0.75;
 
 export type SphereData = {
   count: number;
@@ -73,6 +106,11 @@ export type SphereData = {
   driftPeriod: Float32Array;
   /** Where in its drift each particle starts (0 to 1). */
   driftPhase: Float32Array;
+  /**
+   * Brightness of ring particles along the arc: 1 at the leading "now" mark,
+   * fading toward the oldest end. 1 for every sphere particle (unused there).
+   */
+  fade: Float32Array;
 };
 
 export type SphereView = {
@@ -109,6 +147,7 @@ type Vec3 = [number, number, number];
 const TAU = Math.PI * 2;
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const SEED = 7319;
+const RING_SEED = 2207;
 
 // Particle budget split. Surface carries the form, the rest adds volume.
 const HALO_SHARE = 0.06;
@@ -156,6 +195,12 @@ function cross(a: Vec3, b: Vec3): Vec3 {
     a[0] * b[1] - a[1] * b[0],
   ];
 }
+
+// 0 below `edge0`, 1 above `edge1`, smooth in between (same as GLSL smoothstep).
+const smoothstep = (edge0: number, edge1: number, value: number): number => {
+  const t = clamp((value - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
+};
 
 const dot = (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
@@ -223,10 +268,12 @@ export function createSphereData(
   view: SphereView = DEFAULT_SPHERE_VIEW,
 ): SphereData {
   const random = createRandom(SEED);
-  const total = PARTICLE_COUNTS[quality];
-  const haloCount = Math.round(total * HALO_SHARE);
-  const interiorCount = Math.round(total * INTERIOR_SHARE);
-  const surfaceCount = total - haloCount - interiorCount;
+  const sphereCount = PARTICLE_COUNTS[quality];
+  const ringCount = RING_COUNTS[quality];
+  const total = sphereCount + ringCount;
+  const haloCount = Math.round(sphereCount * HALO_SHARE);
+  const interiorCount = Math.round(sphereCount * INTERIOR_SHARE);
+  const surfaceCount = sphereCount - haloCount - interiorCount;
 
   const reliefField = createField(random);
   const densityField = createField(random);
@@ -249,6 +296,7 @@ export function createSphereData(
     order: new Uint32Array(total),
     driftPeriod: new Float32Array(total),
     driftPhase: new Float32Array(total),
+    fade: new Float32Array(total).fill(1),
   };
 
   let next = 0;
@@ -364,31 +412,113 @@ export function createSphereData(
     made++;
   }
 
-  assignTones(data, view, random, clusters, toneFieldA, toneFieldB);
+  assignTones(data, sphereCount, view, random, clusters, toneFieldA, toneFieldB);
 
   // A few bright particles get a faint glow.
-  for (let i = 0; i < total; i++) {
+  for (let i = 0; i < sphereCount; i++) {
     const warm = data.tone[i] === TONE_BONE || data.tone[i] === TONE_GOLD;
     if (warm && data.layer[i] === LAYER_SURFACE && random() < 0.14) data.glint[i] = 1;
   }
 
   // Motion data. Created last on purpose: it uses random numbers only after
   // everything above, so the static sphere stays exactly as it was approved.
-  for (let i = 0; i < total; i++) data.order[i] = i;
-  for (let i = total - 1; i > 0; i--) {
+  const sphereOrder = new Uint32Array(sphereCount);
+  for (let i = 0; i < sphereCount; i++) sphereOrder[i] = i;
+  for (let i = sphereCount - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
-    const held = data.order[i];
-    data.order[i] = data.order[j];
-    data.order[j] = held;
+    const held = sphereOrder[i];
+    sphereOrder[i] = sphereOrder[j];
+    sphereOrder[j] = held;
   }
-  for (let i = 0; i < total; i++) {
+  for (let i = 0; i < sphereCount; i++) {
     if (data.layer[i] === LAYER_SURFACE && random() < DRIFT_SHARE) {
       data.driftPeriod[i] = 7 + random() * 5;
       data.driftPhase[i] = random();
     }
   }
 
+  // The ring has its own random numbers, so adding it changed nothing above.
+  const ringOrder = placeRing(data, sphereCount, ringCount);
+
+  // One drawing order for both: ring entries spread evenly between the sphere
+  // entries, so thinning keeps the same share of each.
+  let fromSphere = 0;
+  let fromRing = 0;
+  for (let k = 0; k < total; k++) {
+    const ringDue = Math.floor(((k + 1) * ringCount) / total) > fromRing;
+    data.order[k] = ringDue ? ringOrder[fromRing++] : sphereOrder[fromSphere++];
+  }
+
   return data;
+}
+
+// The orbital time ring, written into the particles after the sphere.
+//   - A thin line along an open arc, brightest at its leading end ("now") and
+//     fading toward its oldest end.
+//   - Graduation marks across the line, every fifth one longer and gold.
+//   - One larger gold mark at the leading end.
+// The angle grows from the leading end toward the tail; the motion turns the
+// ring toward smaller angles, so the "now" mark leads.
+function placeRing(data: SphereData, start: number, count: number): Uint32Array {
+  const random = createRandom(RING_SEED);
+  const arc = TAU * (1 - RING_GAP);
+  // Where the leading mark sits in the approved static pose: front right.
+  const headAngle = 0.7 + DEFAULT_SPHERE_VIEW.yaw;
+
+  const marksIn = (tick: number): number => (tick % RING_MAJOR_EVERY === 0 ? 11 : 5);
+  let markCount = 0;
+  for (let t = 0; t < RING_TICKS; t++) markCount += marksIn(t);
+  const lineCount = count - markCount - 1;
+
+  let next = start;
+  const put = (age: number, height: number, tone: number, size: number, glint: number): void => {
+    const angle = headAngle + age * arc;
+    const radius = RING_RADIUS + (random() - 0.5) * 0.008;
+    data.x[next] = Math.cos(angle) * radius;
+    data.y[next] = height;
+    data.z[next] = Math.sin(angle) * radius;
+    // The ring is not lit like the sphere; its direction is only kept tidy.
+    data.ux[next] = Math.cos(angle);
+    data.uy[next] = 0;
+    data.uz[next] = Math.sin(angle);
+    data.layer[next] = LAYER_RING;
+    data.tone[next] = tone;
+    data.size[next] = size;
+    data.glint[next] = glint;
+    data.fade[next] = 0.35 + 0.65 * Math.pow(1 - age, 1.6);
+    next++;
+  };
+
+  // The leading "now" mark.
+  put(0, 0, TONE_GOLD, 1.7, 1);
+
+  // The line: evenly spaced along the arc, with a little jitter.
+  for (let i = 0; i < lineCount; i++) {
+    const age = (i + 0.5 + (random() - 0.5) * 0.6) / lineCount;
+    put(age, (random() - 0.5) * 0.006, TONE_ICE, 0.7 + 0.2 * random(), 0);
+  }
+
+  // Graduation marks: short vertical rows of particles across the line.
+  for (let t = 0; t < RING_TICKS; t++) {
+    const major = t % RING_MAJOR_EVERY === 0;
+    const age = (t + 0.5) / RING_TICKS;
+    const n = marksIn(t);
+    const half = major ? 0.06 : 0.025;
+    for (let j = 0; j < n; j++) {
+      const height = -half + (2 * half * j) / (n - 1);
+      put(age, height, major ? TONE_GOLD : TONE_BONE, major ? 0.8 : 0.7, 0);
+    }
+  }
+
+  const order = new Uint32Array(count);
+  for (let i = 0; i < count; i++) order[i] = start + i;
+  for (let i = count - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    const held = order[i];
+    order[i] = order[j];
+    order[j] = held;
+  }
+  return order;
 }
 
 // Colours are placed in groups of related particles, not scattered one by one,
@@ -399,13 +529,14 @@ export function createSphereData(
 //   ice    : the lit side; cobalt: the shaded side
 function assignTones(
   data: SphereData,
+  sphereCount: number,
   view: SphereView,
   random: () => number,
   clusters: Cluster[],
   fieldA: (p: Vec3) => number,
   fieldB: (p: Vec3) => number,
 ): void {
-  const total = data.count;
+  const total = sphereCount;
   const goldCount = Math.round(total * TONE_SHARE[TONE_GOLD]);
   const violetCount = Math.round(total * TONE_SHARE[TONE_VIOLET]);
   const boneCount = Math.round(total * TONE_SHARE[TONE_BONE]);
@@ -453,18 +584,23 @@ function assignTones(
 }
 
 /** Counts per tone and per layer, for reports and the preview page. */
+// Tone counts cover the sphere only: the ring has its own fixed colours.
 export function describeSphere(data: SphereData): {
   count: number;
+  sphereCount: number;
   tones: number[];
   layers: number[];
 } {
   const tones = [0, 0, 0, 0, 0];
-  const layers = [0, 0, 0];
+  const layers = [0, 0, 0, 0];
+  let sphereCount = 0;
   for (let i = 0; i < data.count; i++) {
-    tones[data.tone[i]]++;
     layers[data.layer[i]]++;
+    if (data.layer[i] === LAYER_RING) continue;
+    tones[data.tone[i]]++;
+    sphereCount++;
   }
-  return { count: data.count, tones, layers };
+  return { count: data.count, sphereCount, tones, layers };
 }
 
 // How much each layer glows and how strong its rim light is.
@@ -535,6 +671,9 @@ export function projectSphere(
   const sy = Math.sin(view.yaw);
   const cp = Math.cos(view.pitch);
   const sp = Math.sin(view.pitch);
+  const ringAngle = (TAU * time) / RING_SPIN_PERIOD;
+  const ringCos = Math.cos(ringAngle);
+  const ringSin = Math.sin(ringAngle);
 
   for (let k = 0; k < count; k++) {
     const i = animated ? data.order[k] : k;
@@ -554,6 +693,15 @@ export function projectSphere(
       pz *= reach;
     }
 
+    const layer = data.layer[i];
+
+    // The ring turns a little on its own (toward smaller angles: "now" leads).
+    if (animated && layer === LAYER_RING) {
+      const turnedX = px * ringCos + pz * ringSin;
+      pz = pz * ringCos - px * ringSin;
+      px = turnedX;
+    }
+
     // Rotate the position.
     const x1 = px * cy + pz * sy;
     const z1 = -px * sy + pz * cy;
@@ -571,9 +719,26 @@ export function projectSphere(
     out.sx[k] = half + x1 * perspective * scale;
     out.sy[k] = half - y2 * perspective * scale;
 
+    if (layer === LAYER_RING) {
+      // Not lit like the sphere: brightness comes from the place along the arc.
+      // The far half is dimmed where the sphere's disc covers it (real depth).
+      let ringAlpha = RING_ALPHA * data.fade[i] * breathLight;
+      const front = z2 >= 0;
+      if (!front) {
+        const fromCentre = Math.hypot(x1, y2) * perspective;
+        const uncovered = smoothstep(0.9, 1.08, fromCentre);
+        ringAlpha *= (RING_OCCLUDED + (1 - RING_OCCLUDED) * uncovered) * RING_FAR;
+      }
+      out.alpha[k] = clamp(ringAlpha * TONE_GAIN[data.tone[i]], 0.05, 0.92);
+      out.radius[k] = clamp(data.size[i] * sizeFactor * perspective * thinning, 0.4, 3.4);
+      out.group[k] = front ? 1 : 0;
+      out.tone[k] = data.tone[i];
+      out.glint[k] = data.glint[i];
+      continue;
+    }
+
     // Light: warm key from the upper left, cool fill from the lower right,
     // and a rim that brightens the silhouette.
-    const layer = data.layer[i];
     const key = Math.max(0, nx1 * KEY_LIGHT[0] + ny * KEY_LIGHT[1] + nz * KEY_LIGHT[2]);
     const fill = Math.max(0, nx1 * FILL_LIGHT[0] + ny * FILL_LIGHT[1] + nz * FILL_LIGHT[2]);
     const rim = Math.pow(1 - Math.min(1, Math.abs(nz)), 2.2);

@@ -308,6 +308,12 @@ export default function DesignFoundation() {
                     {sphereStats.layers[2].toLocaleString("en-US")}
                   </span>
                 </li>
+                <li className="flex justify-between border-b border-line py-2">
+                  <span>Time ring (added to the sphere)</span>
+                  <span className="tabular-nums">
+                    {sphereStats.layers[3].toLocaleString("en-US")}
+                  </span>
+                </li>
               </ul>
             </div>
             <div>
@@ -317,7 +323,7 @@ export default function DesignFoundation() {
               <ul className="mt-4 text-bone-soft">
                 {SPHERE_PALETTE.map((tone, index) => {
                   const [r, g, b] = tone.rgb;
-                  const measured = (sphereStats.tones[index] / sphereStats.count) * 100;
+                  const measured = (sphereStats.tones[index] / sphereStats.sphereCount) * 100;
                   return (
                     <li
                       key={tone.name}

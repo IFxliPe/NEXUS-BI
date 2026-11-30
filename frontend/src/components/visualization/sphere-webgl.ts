@@ -23,6 +23,10 @@ import {
   KEY_LIGHT,
   LAYER_GAIN,
   LAYER_RIM,
+  RING_ALPHA,
+  RING_FAR,
+  RING_OCCLUDED,
+  RING_SPIN_PERIOD,
   SCAN_GAIN,
   SCAN_PERIOD,
   SCAN_WIDTH,
@@ -50,12 +54,13 @@ precision highp float;
 layout(location = 0) in vec3 aPos;    // object-space position
 layout(location = 1) in vec3 aDir;    // unit direction (the normal)
 layout(location = 2) in vec4 aMisc;   // size, layer, tone, glint
-layout(location = 3) in vec2 aDrift;  // drift period (s, 0 = none), phase
+layout(location = 3) in vec3 aDrift;  // drift period (s, 0 = none), phase, ring fade
 
 uniform vec4 uView;    // cos(yaw), sin(yaw), cos(pitch), sin(pitch)
 uniform float uCamera; // camera distance
 uniform vec4 uFrame;   // half size (css px), scale (px per radius), size factor, thinning
 uniform vec4 uMotion;  // animated (0/1), time (s), breath light, scan Y
+uniform vec2 uRing;    // cos, sin of the ring's own turn
 uniform float uCanvas; // canvas size in css px
 uniform float uDpr;
 uniform int uPass;     // 0 = behind (normal blend), 1 = front (additive), 2 = glints
@@ -75,6 +80,9 @@ const float PI = 3.14159265359;
 const float DRIFT_DISTANCE = ${glsl(DRIFT_DISTANCE)};
 const float SCAN_GAIN = ${glsl(SCAN_GAIN)};
 const float SCAN_WIDTH = ${glsl(SCAN_WIDTH)};
+const float RING_ALPHA = ${glsl(RING_ALPHA)};
+const float RING_OCCLUDED = ${glsl(RING_OCCLUDED)};
+const float RING_FAR = ${glsl(RING_FAR)};
 
 void discardVertex() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -90,7 +98,13 @@ void main() {
   float animated = uMotion.x;
   float time = uMotion.y;
 
+  int layer = int(aMisc.y + 0.5);
+  int tone = int(aMisc.z + 0.5);
+
   vec3 p = aPos;
+  if (animated > 0.5 && layer == 3) {
+    p = vec3(p.x * uRing.x + p.z * uRing.y, p.y, p.z * uRing.x - p.x * uRing.y);
+  }
   if (animated > 0.5 && aDrift.x > 0.0) {
     float u = fract(time / aDrift.x + aDrift.y);
     float wave = sin(PI * u);
@@ -111,35 +125,49 @@ void main() {
   float sx = uFrame.x + x1 * perspective * uFrame.y;
   float syPx = uFrame.x - y2 * perspective * uFrame.y;
 
-  int layer = int(aMisc.y + 0.5);
-  int tone = int(aMisc.z + 0.5);
+  float alpha;
+  float radius;
+  bool behind;
 
-  vec3 n = vec3(nx1, ny, nz);
-  float key = max(0.0, dot(n, uKey));
-  float fill = max(0.0, dot(n, uFill));
-  float rim = pow(1.0 - min(1.0, abs(nz)), 2.2);
-  bool behind = nz < 0.0 || layer == 1;
+  if (layer == 3) {
+    // The orbital time ring (see projectSphere): lit by its place on the arc,
+    // the far half dimmed where the sphere's disc covers it.
+    float ringAlpha = RING_ALPHA * aDrift.z * uMotion.z;
+    behind = z2 < 0.0;
+    if (behind) {
+      float uncovered = smoothstep(0.9, 1.08, length(vec2(x1, y2)) * perspective);
+      ringAlpha *= (RING_OCCLUDED + (1.0 - RING_OCCLUDED) * uncovered) * RING_FAR;
+    }
+    alpha = clamp(ringAlpha * uToneGain[tone], 0.05, 0.92);
+    radius = clamp(aMisc.x * uFrame.z * perspective * uFrame.w, 0.4, 3.4);
+  } else {
+    vec3 n = vec3(nx1, ny, nz);
+    float key = max(0.0, dot(n, uKey));
+    float fill = max(0.0, dot(n, uFill));
+    float rim = pow(1.0 - min(1.0, abs(nz)), 2.2);
+    behind = nz < 0.0 || layer == 1;
 
-  float facing = max(0.0, nz);
-  float light = 0.3 + 0.62 * key + 0.24 * fill + 0.16 * facing + 0.12 * rim * uLayerRim[layer];
-  if (nz < 0.0 && layer != 2) light *= 0.5;
-  light *= uLayerGain[layer];
+    float facing = max(0.0, nz);
+    float light = 0.3 + 0.62 * key + 0.24 * fill + 0.16 * facing + 0.12 * rim * uLayerRim[layer];
+    if (nz < 0.0 && layer != 2) light *= 0.5;
+    light *= uLayerGain[layer];
 
-  float edgeFade = 0.4 + 0.6 * min(1.0, abs(nz) / 0.5);
+    float edgeFade = 0.4 + 0.6 * min(1.0, abs(nz) / 0.5);
 
-  float bright = uMotion.z;
-  if (animated > 0.5) {
-    float d = (aDir.y - uMotion.w) / SCAN_WIDTH;
-    bright *= 1.0 + SCAN_GAIN * exp(-d * d);
+    float bright = uMotion.z;
+    if (animated > 0.5) {
+      float d = (aDir.y - uMotion.w) / SCAN_WIDTH;
+      bright *= 1.0 + SCAN_GAIN * exp(-d * d);
   }
 
   float depthFade = clamp(0.7 + 0.3 * (z2 + 1.35) / 2.7, 0.5, 1.0);
-  float alpha = clamp(light * depthFade * edgeFade * uToneGain[tone] * bright, 0.05, 0.92);
+  alpha = clamp(light * depthFade * edgeFade * uToneGain[tone] * bright, 0.05, 0.92);
 
   float rear = (nz < 0.0 && layer != 2) ? 0.88 : 1.0;
-  float radius = clamp(
+  radius = clamp(
     aMisc.x * uFrame.z * perspective * (0.82 + 0.3 * min(1.0, light)) * rear * uFrame.w,
     0.4, 3.4);
+  }
 
   bool front = !behind;
   bool glint = aMisc.w > 0.5;
@@ -206,7 +234,7 @@ void main() {
 // Renderer
 // ---------------------------------------------------------------------------
 
-const FLOATS_PER_PARTICLE = 12;
+const FLOATS_PER_PARTICLE = 13;
 // The largest particle is under 8 px across; anything above this is plenty.
 const MIN_POINT_SIZE = 64;
 
@@ -260,6 +288,7 @@ function packParticles(data: SphereData): Float32Array {
     packed[o + 9] = data.glint[i];
     packed[o + 10] = data.driftPeriod[i];
     packed[o + 11] = data.driftPhase[i];
+    packed[o + 12] = data.fade[i];
   }
   return packed;
 }
@@ -332,7 +361,7 @@ export function createWebglSurface(initialData: SphereData): SphereSurface | nul
     particleProgram = link(gl, PARTICLE_VERTEX, PARTICLE_FRAGMENT);
     glowProgram = link(gl, GLOW_VERTEX, GLOW_FRAGMENT);
     const names = [
-      "uView", "uCamera", "uFrame", "uMotion", "uCanvas", "uDpr", "uPass",
+      "uView", "uCamera", "uFrame", "uMotion", "uRing", "uCanvas", "uDpr", "uPass",
       "uKey", "uFill", "uToneGain", "uLayerGain", "uLayerRim", "uPalette",
     ];
     uniforms = {};
@@ -355,7 +384,7 @@ export function createWebglSurface(initialData: SphereData): SphereSurface | nul
     gl.enableVertexAttribArray(2);
     gl.vertexAttribPointer(2, 4, gl.FLOAT, false, stride, 24);
     gl.enableVertexAttribArray(3);
-    gl.vertexAttribPointer(3, 2, gl.FLOAT, false, stride, 40);
+    gl.vertexAttribPointer(3, 3, gl.FLOAT, false, stride, 40);
     gl.bindVertexArray(null);
   }
 
@@ -458,6 +487,8 @@ export function createWebglSurface(initialData: SphereData): SphereSurface | nul
       gl.uniform1f(uniforms.uCamera, frame.view.cameraDistance);
       gl.uniform4f(uniforms.uFrame, half, scale, sizeFactor, thinning);
       gl.uniform4f(uniforms.uMotion, frame.animated ? 1 : 0, time, breathLight, scanY);
+      const ringAngle = (TAU * time) / RING_SPIN_PERIOD;
+      gl.uniform2f(uniforms.uRing, Math.cos(ringAngle), Math.sin(ringAngle));
       gl.uniform1f(uniforms.uCanvas, cssSize);
       gl.uniform1f(uniforms.uDpr, dpr);
       gl.uniform3fv(uniforms.uKey, KEY_LIGHT);

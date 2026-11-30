@@ -3,7 +3,7 @@
 // replace this file and the component that calls it; the engine stays.
 
 import {
-  PARTICLE_COUNTS,
+  MAX_PARTICLES,
   SPHERE_PALETTE,
   createProjectedSphere,
   projectSphere,
@@ -150,8 +150,8 @@ export function createCanvas2dSurface(initialData: SphereData): SphereSurface {
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Canvas 2D is not available");
 
-  const renderer = createSphereRenderer(PARTICLE_COUNTS.high);
-  const projected = createProjectedSphere(PARTICLE_COUNTS.high);
+  const renderer = createSphereRenderer(MAX_PARTICLES);
+  const projected = createProjectedSphere(MAX_PARTICLES);
   let data = initialData;
   let size = 0;
   let dpr = 1;

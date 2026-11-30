@@ -16,20 +16,17 @@ Status words used below:
 | Backend | **Partial.** FastAPI app with one endpoint, `GET /api/v1/health`. No upload, validation, calculation, configuration or CORS. | `backend/app/main.py` (7 lines) |
 | Frontend foundation | **Done.** Next.js 16, React 19, TypeScript (strict), Tailwind 4. Design tokens, Anybody and Geist fonts, light and dark surfaces. | `npm run lint` and `npm run build` pass |
 | Frontend to backend connection | **Planned.** The frontend never calls the API. | No `fetch` to the backend anywhere |
-| Home page `/` | **Old.** It still renders the first hero (tangled SVG strands), which the project owner rejected. | `src/app/page.tsx` |
+| Home page `/` | **Done (Milestone 1).** Hero with the sphere, time ring and three Planned cards; light planned capabilities section. The first hero is deleted. | Browser verified at 1440, 768 and 390 px |
 | Design reference `/design` | **Done.** Colours with calculated contrast ratios, type, spacing, light section, and three live Intelligence Spheres. | Browser verified |
 | Intelligence Sphere | **Done.** Static sphere, slow rotation and breathing, pointer influence on desktop, pause when hidden or off screen, reduced motion. **Hybrid renderer: WebGL2 first, Canvas 2D fallback.** | `docs/reviews/WEBGL2_PERFORMANCE_EVALUATION.md`, section 12 |
-| Orbital time ring | **Planned.** | |
-| Floating interface cards | **Planned.** | |
+| Orbital time ring | **Done.** Fourth particle layer, drawn by both renderers. | `docs/reviews/milestone-1/MILESTONE_1_REVIEW.md` |
+| Floating interface cards | **Done.** Three cards, each marked Planned, no business figures. | Same |
 | Automated tests | **Planned.** There are no frontend or backend tests. | No `tests/`, no test script |
 | Continuous integration | **Planned.** | No `.github/workflows` |
-| Git | `main` is 2 commits ahead of `origin/main`. `frontend/` and `docs/` have never been committed. Nothing has been pushed. | `git status` |
+| Git | Local commits only. Nothing has been pushed. | `git status` |
 
-Known leftovers to clean up (technical debt):
+Known technical debt:
 
-- The first hero: `components/flow/FlowBackdrop.tsx`, `components/flow/strands.ts`, and the `.strand`, `.flow-mask`, `strand-in` styles in `globals.css`.
-- Unused template images in `frontend/public/` and the template `frontend/README.md`.
-- The root `README.md` still says "Nothing is implemented yet".
 - Shader formulas and CPU formulas of the sphere are kept in step by hand (no automatic check).
 - No `.env.example`, no backend settings module.
 
@@ -37,13 +34,13 @@ Known leftovers to clean up (technical debt):
 
 The order follows the master protocol. Two adjustments are explained at the end of this file.
 
-### Milestone 1 — Premium Visual Experience (in progress)
+### Milestone 1 — Premium Visual Experience (done, awaiting review)
 
 Goal: the home page shows the approved hybrid identity, led by the Intelligence Sphere, and the rejected first hero is gone.
 
-Done: design tokens, hybrid colour system, typography, the sphere and its hybrid renderer.
+Done: everything below. Evidence and results: `docs/reviews/milestone-1/MILESTONE_1_REVIEW.md`.
 
-Remaining scope:
+Scope:
 
 1. **Orbital time ring**: a thin ring of particles with graduation marks that passes **behind and in front of** the sphere (real depth), built in the sphere engine so both renderers draw it. It reads as a timeline axis, not a decorative orbit.
 2. **Three floating interface cards**: business performance, data structure and validation, profitability and margin. Glass look, no invented figures, each marked **Planned**. The sphere stays dominant.

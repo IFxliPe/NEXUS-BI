@@ -4,15 +4,15 @@
 
 NEXUS BI is a web application for exploring business data. The goal: upload a CSV file, validate it, calculate KPIs with deterministic code, and explore them in an interactive dashboard.
 
-> **Status: early development.** The business features are not implemented yet. What exists is the design foundation, a visual identity element (the Intelligence Sphere) and a minimal backend. See [Implemented and planned](#implemented-and-planned).
+> **Status: early development.** The business features are not implemented yet. What exists is the design foundation, the home page with a visual identity element (the Intelligence Sphere) and a minimal backend. See [Implemented and planned](#implemented-and-planned).
 
 ## Implemented and planned
 
 | | State |
 |---|---|
 | Design system (tokens, typography, dark and paper surfaces) | Implemented. Reference page: `/design` |
-| Intelligence Sphere (WebGL2 with Canvas 2D fallback, reduced-motion support) | Implemented. Visible on `/design` |
-| Home page | In progress (Milestone 1 of the roadmap) |
+| Intelligence Sphere with its orbital time ring (WebGL2 with Canvas 2D fallback, reduced-motion support) | Implemented. Visible on `/` and `/design` |
+| Home page (hero, three Planned interface cards, planned capabilities section) | Implemented |
 | Backend health endpoint `GET /api/v1/health` | Implemented |
 | Frontend to backend connection | Planned |
 | CSV upload and validation | Planned |

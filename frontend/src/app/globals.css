@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ------------------------------------------------------------------
-   NEXUS BI design tokens ("The Flow").
+   NEXUS BI design tokens.
    Tailwind 4 turns every --color-*, --text-*, --spacing-*, --container-*
    and --ease-* variable below into utilities (bg-ink, text-heading,
    px-gutter, max-w-measure, ease-out-strong, ...).
@@ -34,6 +34,13 @@
   --text-display--line-height: 0.95;
   --text-display--letter-spacing: -0.02em;
   --text-display--font-weight: 700;
+
+  /* Home page headline: smaller than display, because it shares the first
+     screen with the sphere instead of filling it. */
+  --text-hero: clamp(2.75rem, 1rem + 4vw, 5.25rem);
+  --text-hero--line-height: 0.98;
+  --text-hero--letter-spacing: -0.02em;
+  --text-hero--font-weight: 700;
 
   --text-heading: clamp(2rem, 1rem + 3.6vw, 4rem);
   --text-heading--line-height: 1.05;
@@ -173,7 +180,7 @@
     white-space: nowrap;
   }
 
-  /* Palette ramp: raw (sand) to refined (ice). Preview of the strand colours. */
+  /* Palette ramp: raw (sand) to refined (ice). Shown on /design. */
   .flow-ramp {
     height: 2px;
     background: linear-gradient(
@@ -247,7 +254,7 @@
     }
   }
 
-  /* ---- Hero and Flow strands (Phase 2) ---- */
+  /* ---- Home page hero ---- */
 
   /* One-time entrance for hero text. `--i` (set per element) staggers it. */
   .hero-rise {
@@ -255,22 +262,134 @@
     animation-delay: calc(200ms + var(--i, 0) * 80ms);
   }
 
-  /* Strands: resting opacity comes from --o, entrance fades them in. */
-  .strand {
-    opacity: var(--o, 0.3);
-    animation: strand-in 900ms var(--ease-out-strong) backwards;
-    animation-delay: var(--delay, 0ms);
+  /* Soft ambient light behind the sphere. Static: it costs nothing per frame. */
+  .hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(42rem 32rem at 72% 42%, rgb(47 91 255 / 0.09), transparent 70%),
+      radial-gradient(28rem 22rem at 60% 70%, rgb(139 108 255 / 0.06), transparent 70%);
+    pointer-events: none;
   }
 
-  /* Keeps the strands quieter on the left, behind the headline. */
-  .flow-mask {
-    -webkit-mask-image: linear-gradient(to right, rgb(0 0 0 / 0.3), #000 65%);
-    mask-image: linear-gradient(to right, rgb(0 0 0 / 0.3), #000 65%);
+  /* The stage: a square that holds the sphere, with the cards placed on it.
+     Below the large breakpoint it is a little wider than the column, so the
+     sphere is not small on a phone; the section hides the overflow. */
+  .hero-stage {
+    --stage-width: min(112%, 36rem);
+    position: relative;
+    width: var(--stage-width);
+    /* Centred even when wider than the column (negative margins). */
+    margin-inline: calc((100% - var(--stage-width)) / 2);
+    /* The canvas has empty halo space at the top; pull it under the header. */
+    margin-top: -9%;
+  }
+
+  @media (width >= 64rem) {
+    .hero-stage {
+      --stage-width: 100%;
+      max-width: 46rem;
+      margin-inline: auto;
+      margin-top: 0;
+    }
+  }
+
+  .hero {
+    overflow-x: clip;
+  }
+
+  /* The sphere and the cards fade in; no movement, they are decoration. */
+  .hero-fade {
+    animation: hero-fade 900ms var(--ease-out-strong) backwards;
+  }
+
+  .planned-cards > li {
+    animation: hero-fade 700ms var(--ease-out-strong) backwards;
+    animation-delay: 750ms;
+  }
+
+  /* Interface cards: dark glass without a blur (a blur over an animated canvas
+     costs every frame). Opaque enough that text contrast holds over the
+     brightest particles. Worst case, a white particle behind the card:
+     bone 8.7:1, bone-soft 5.3:1 (WCAG formula; typical: 15.2:1 and 9.3:1). */
+  .glass-card {
+    border: 1px solid rgb(236 232 223 / 0.12);
+    border-radius: 6px;
+    background-color: rgb(17 20 27 / 0.82);
+    box-shadow:
+      inset 0 1px 0 rgb(236 232 223 / 0.06),
+      0 18px 40px -24px rgb(0 0 0 / 0.9);
+    padding: 0.875rem 1rem 1rem;
+  }
+
+  /* Card places. Small screens: one card, in the page flow, overlapping the
+     bottom of the sphere's canvas (its halo, not the sphere). */
+  .planned-card-performance {
+    position: relative;
+    width: min(15.5rem, 76%);
+    margin: -22% 8% 0 auto;
+  }
+
+  .planned-card-validation,
+  .planned-card-margin {
+    display: none;
+  }
+
+  @media (width >= 64rem) {
+    .planned-card-performance,
+    .planned-card-validation,
+    .planned-card-margin {
+      display: block;
+      position: absolute;
+      width: clamp(13rem, 36%, 16rem);
+      margin: 0;
+    }
+
+    .planned-card-performance {
+      left: 0;
+      top: 7%;
+    }
+
+    .planned-card-validation {
+      right: 0;
+      top: 23%;
+    }
+
+    .planned-card-margin {
+      left: 9%;
+      bottom: 4%;
+    }
+  }
+
+  /* Dashed outline drawings inside the cards: "designed, not built yet". */
+  .planned-schematic {
+    fill: none;
+    stroke: var(--color-bone-mute);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .planned-schematic .schematic-axis {
+    stroke: var(--color-line);
+    stroke-dasharray: none;
+  }
+
+  .planned-schematic .schematic-head {
+    stroke: var(--color-bone-soft);
+  }
+
+  .planned-schematic .schematic-accent {
+    stroke: var(--color-ice);
+    stroke-width: 1.5;
   }
 
   @media (prefers-reduced-motion: reduce) {
     .hero-rise,
-    .strand {
+    .hero-fade,
+    .planned-cards > li {
       animation: none;
     }
   }
@@ -283,7 +402,7 @@
   }
 }
 
-@keyframes strand-in {
+@keyframes hero-fade {
   from {
     opacity: 0;
   }
