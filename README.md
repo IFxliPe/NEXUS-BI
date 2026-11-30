@@ -2,27 +2,73 @@
 
 **Turn business data into decisions.**
 
-NEXUS BI is a web application for exploring business data. You upload a CSV file. The application validates it, calculates KPIs with deterministic code, and shows them in an interactive dashboard.
+NEXUS BI is a web application for exploring business data. The goal: upload a CSV file, validate it, calculate KPIs with deterministic code, and explore them in an interactive dashboard.
 
-> **Status:** Early development. Nothing is implemented yet. This README only describes what exists in the repository.
+> **Status: early development.** The business features are not implemented yet. What exists is the design foundation, a visual identity element (the Intelligence Sphere) and a minimal backend. See [Implemented and planned](#implemented-and-planned).
 
-## Planned architecture
+## Implemented and planned
 
-| Part | Technology | Purpose |
-|---|---|---|
-| Frontend | Next.js, React, TypeScript | User interface in the browser |
-| Backend | Python, FastAPI | API, data validation and KPI calculations |
+| | State |
+|---|---|
+| Design system (tokens, typography, dark and paper surfaces) | Implemented. Reference page: `/design` |
+| Intelligence Sphere (WebGL2 with Canvas 2D fallback, reduced-motion support) | Implemented. Visible on `/design` |
+| Home page | In progress (Milestone 1 of the roadmap) |
+| Backend health endpoint `GET /api/v1/health` | Implemented |
+| Frontend to backend connection | Planned |
+| CSV upload and validation | Planned |
+| KPI calculations (revenue, costs, gross profit, margin) | Planned |
+| Interactive dashboard, insights, report export | Planned |
+| Automated tests and CI | Planned |
 
-The official health check endpoint will be `GET /api/v1/health`.
+Roadmap: [NEXUS_BI_ROADMAP.md](NEXUS_BI_ROADMAP.md). Architecture: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## Project documentation
+## Technology
 
-- [NEXUS_BI_MASTER.md](NEXUS_BI_MASTER.md): full product and technical specification.
+| Part | Technology |
+|---|---|
+| Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
+| Backend | Python, FastAPI, Pydantic |
 
-## Local setup
+## Run it locally
 
-Setup instructions will be added once the frontend and backend exist.
+Developed and tested with Node.js 26, npm 11 and Python 3.15 on Windows. Other versions have not been tested. On Windows PowerShell, use `npm.cmd` instead of `npm` if scripts are blocked.
+
+Frontend:
+
+```powershell
+cd frontend
+npm.cmd install
+npm.cmd run dev
+```
+
+Open `http://localhost:3000` and `http://localhost:3000/design`.
+
+Backend:
+
+```powershell
+cd backend
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+```
+
+Open `http://127.0.0.1:8000/api/v1/health` and `http://127.0.0.1:8000/docs`.
+
+## Checks
+
+```powershell
+cd frontend
+npm.cmd run lint
+npm.cmd run build
+```
+
+There are no automated tests yet (Planned).
+
+## Documentation
+
+- [NEXUS_BI_MASTER.md](NEXUS_BI_MASTER.md): product and technical specification.
+- [docs/reviews/WEBGL2_PERFORMANCE_EVALUATION.md](docs/reviews/WEBGL2_PERFORMANCE_EVALUATION.md): measured comparison of the two sphere renderers and the migration outcome.
 
 ## Data policy
 
-The demo will use synthetic data only. It does not represent any real company.
+Demonstration data will be synthetic and labelled as such. It does not represent any real company.

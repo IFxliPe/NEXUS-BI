@@ -35,3 +35,6 @@ Thumbs.db
 # --- Local / private datasets ---
 data/private/
 *.local.csv
+
+# --- Private working protocol (contains local paths and workflow; never publish) ---
+NEXUS_BI_MASTER_AUTONOMOUS_DEVELOPMENT_PROTOCOL.md
