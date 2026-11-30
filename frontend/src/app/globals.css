@@ -1,0 +1,301 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   NEXUS BI design tokens ("The Flow").
+   Tailwind 4 turns every --color-*, --text-*, --spacing-*, --container-*
+   and --ease-* variable below into utilities (bg-ink, text-heading,
+   px-gutter, max-w-measure, ease-out-strong, ...).
+   ------------------------------------------------------------------ */
+@theme {
+  /* Colour: graphite surfaces, bone text, raw (warm) vs refined (cool) data */
+  --color-ink: #0b0d12;
+  --color-surface: #11141b;
+  --color-line: #232834;
+  --color-bone: #ece8df;
+  --color-bone-soft: #b9b7ae;
+  --color-bone-mute: #8e8d86;
+  --color-sand: #c9b38a;
+  --color-warm-grey: #6f6b63;
+  --color-cobalt: #2f5bff;
+  --color-ice: #9fe8ff;
+
+  /* Light sections ("paper"). Ink and its two softer tones are the text
+     colours; cobalt-deep replaces cobalt and ice for links and focus there,
+     because both fail contrast on paper. Ratios are in /design. */
+  --color-paper: #ece8df;
+  --color-paper-raised: #f5f2eb;
+  --color-paper-line: #d6d1c6;
+  --color-ink-soft: #45464d;
+  --color-ink-mute: #5e5c56;
+  --color-cobalt-deep: #1f3fd6;
+
+  /* Type scale. Display and heading are fluid; body and small are fixed. */
+  --text-display: clamp(2.75rem, 1.2rem + 6.5vw, 7.5rem);
+  --text-display--line-height: 0.95;
+  --text-display--letter-spacing: -0.02em;
+  --text-display--font-weight: 700;
+
+  --text-heading: clamp(2rem, 1rem + 3.6vw, 4rem);
+  --text-heading--line-height: 1.05;
+  --text-heading--letter-spacing: -0.015em;
+  --text-heading--font-weight: 600;
+
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.65;
+
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.5;
+
+  /* Layout: text column, wide grid, side gutter, vertical section rhythm.
+     Tailwind's own spacing scale (4px base) is kept as is. */
+  --container-measure: 38rem;
+  --container-wide: 80rem;
+  --spacing-gutter: clamp(1rem, 4vw, 3rem);
+  --spacing-section: clamp(6rem, 12vw, 12rem);
+
+  /* Motion: one strong ease-out for entrances and hover feedback */
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Sphere accents: restrained. Violet bridges cobalt and gold; gold is the warm
+   rim light. Graphics only, never text on light backgrounds.
+   `static` makes Tailwind always emit these variables, even before any utility
+   class uses them, so the sphere can read them from CSS. */
+@theme static {
+  --color-violet: #8b6cff;
+  --color-gold: #e6b85c;
+}
+
+/* Font families come from next/font (variables set on <html> in layout.tsx). */
+@theme inline {
+  --font-display: var(--font-anybody), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    background-color: var(--color-ink);
+  }
+
+  body {
+    background-color: var(--color-ink);
+    color: var(--color-bone);
+    font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* One visible focus style for every keyboard-focusable element. */
+  :focus-visible {
+    outline: 2px solid var(--color-ice);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background-color: var(--color-ice);
+    color: var(--color-ink);
+  }
+}
+
+@layer components {
+  /* Primary action: bone fill, graphite text, ice on hover. */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0 1.5rem;
+    border-radius: 2px;
+    background-color: var(--color-bone);
+    color: var(--color-ink);
+    font-weight: 500;
+    text-decoration: none;
+    transition:
+      background-color 150ms var(--ease-out-strong),
+      transform 150ms var(--ease-out-strong);
+  }
+
+  .btn-primary:active {
+    transform: translateY(1px);
+  }
+
+  /* Secondary action: quiet text link with an underline. */
+  .link-quiet {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--color-bone-soft);
+    text-decoration: underline;
+    text-decoration-color: var(--color-bone-mute);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+    transition:
+      color 150ms var(--ease-out-strong),
+      text-decoration-color 150ms var(--ease-out-strong);
+  }
+
+  /* Hover only on devices that really hover (touch screens fire false hovers). */
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover {
+      background-color: var(--color-ice);
+    }
+
+    .link-quiet:hover {
+      color: var(--color-ice);
+      text-decoration-color: var(--color-ice);
+    }
+  }
+
+  /* "Planned": dashed outline = designed but not built yet. */
+  .badge-planned {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.625rem;
+    border: 1px dashed var(--color-bone-mute);
+    border-radius: 2px;
+    color: var(--color-bone-soft);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  /* Palette ramp: raw (sand) to refined (ice). Preview of the strand colours. */
+  .flow-ramp {
+    height: 2px;
+    background: linear-gradient(
+      to right,
+      var(--color-warm-grey),
+      var(--color-sand) 35%,
+      var(--color-cobalt) 70%,
+      var(--color-ice)
+    );
+  }
+
+  /* Skip link: hidden until it receives keyboard focus. */
+  .skip-link {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 50;
+    padding: 0.625rem 1rem;
+    border-radius: 2px;
+    background-color: var(--color-bone);
+    color: var(--color-ink);
+    font-weight: 500;
+    transform: translateY(-200%);
+  }
+
+  .skip-link:focus-visible {
+    transform: translateY(0);
+  }
+
+  /* ---- Light sections ----
+     Add `surface-light` to a section to switch it to paper and ink. The dark
+     components above keep working: only their colours are overridden. */
+  .surface-light {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  /* Ice blue is invisible on paper (1.1:1), so focus uses deep cobalt (6.3:1). */
+  .surface-light :focus-visible {
+    outline-color: var(--color-cobalt-deep);
+  }
+
+  .surface-light ::selection {
+    background-color: var(--color-cobalt-deep);
+    color: var(--color-paper);
+  }
+
+  .surface-light .btn-primary {
+    background-color: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  .surface-light .link-quiet {
+    color: var(--color-ink-soft);
+    text-decoration-color: var(--color-ink-mute);
+  }
+
+  .surface-light .badge-planned {
+    border-color: var(--color-ink-mute);
+    color: var(--color-ink-soft);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .surface-light .btn-primary:hover {
+      background-color: var(--color-cobalt-deep);
+    }
+
+    .surface-light .link-quiet:hover {
+      color: var(--color-cobalt-deep);
+      text-decoration-color: var(--color-cobalt-deep);
+    }
+  }
+
+  /* ---- Hero and Flow strands (Phase 2) ---- */
+
+  /* One-time entrance for hero text. `--i` (set per element) staggers it. */
+  .hero-rise {
+    animation: hero-rise 700ms var(--ease-out-strong) backwards;
+    animation-delay: calc(200ms + var(--i, 0) * 80ms);
+  }
+
+  /* Strands: resting opacity comes from --o, entrance fades them in. */
+  .strand {
+    opacity: var(--o, 0.3);
+    animation: strand-in 900ms var(--ease-out-strong) backwards;
+    animation-delay: var(--delay, 0ms);
+  }
+
+  /* Keeps the strands quieter on the left, behind the headline. */
+  .flow-mask {
+    -webkit-mask-image: linear-gradient(to right, rgb(0 0 0 / 0.3), #000 65%);
+    mask-image: linear-gradient(to right, rgb(0 0 0 / 0.3), #000 65%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-rise,
+    .strand {
+      animation: none;
+    }
+  }
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes strand-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Reduced motion: keep state changes, remove the movement. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
