@@ -95,7 +95,7 @@ def test_analyze_returns_insights(client: TestClient) -> None:
         "rule": "month_change", "severity": "alert", "dimension": "month", "subject": "2025-02",
         "values": {
             "revenue": "4.00", "gross_margin": "0.7500", "change": "-0.8000", "lines": "1",
-            "last_date": "2025-02-01",
+            "first_date": "2025-01-05", "last_date": "2025-02-01",
         },
         "baseline": {"month": "2025-01", "revenue": "20.00", "gross_margin": "0.4000"},
         "threshold": "0.10",

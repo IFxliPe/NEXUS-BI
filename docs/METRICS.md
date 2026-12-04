@@ -88,7 +88,7 @@ Each insight has `rule`, `severity` (`alert`, `watch`, `info`), `dimension`, `su
 
 Limitations:
 
-- `partial_month` (on `month_change`): the data ends before the last day of its last month, so the last month may be incomplete and the change misleading.
+- `partial_month` (on `month_change`): the data ends before the last day of the last month, or starts after the first day of the previous month (for example because of a date filter). One of the compared months may be incomplete and the change misleading. `values` carries `first_date` and `last_date` so the reader sees the range.
 - `few_rows`: the month or group behind the finding has fewer than 30 rows.
 - `excluded_rows`: added to every other finding when the `excluded_rows` rule fires.
 

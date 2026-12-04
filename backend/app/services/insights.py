@@ -68,10 +68,14 @@ def _month_change(analysis: DatasetAnalysisResponse) -> list[Insight]:
         severity = "watch"
     else:
         severity = "info"
-    last_date = analysis.period.last_date
+    first_date, last_date = analysis.period.first_date, analysis.period.last_date
     month_end = calendar.monthrange(last_date.year, last_date.month)[1]
+    # Either compared month may be cut short: the data ends inside the last
+    # month, or starts inside the previous one (for example a date filter).
+    last_cut = last_date.day != month_end
+    previous_cut = first_date.strftime("%Y-%m") == previous.key and first_date.day != 1
     limitations: list[InsightLimitation] = []
-    if last_date.day != month_end:
+    if last_cut or previous_cut:
         limitations.append("partial_month")
     limitations += _few_rows(last.lines)
     return [
@@ -85,6 +89,7 @@ def _month_change(analysis: DatasetAnalysisResponse) -> list[Insight]:
                 "gross_margin": _text(last.gross_margin),
                 "change": _text(change),
                 "lines": _text(last.lines),
+                "first_date": first_date.isoformat(),
                 "last_date": last_date.isoformat(),
             },
             baseline={

@@ -49,6 +49,7 @@ def make_analysis(
     total: int = 100,
     excluded: int = 0,
     last_date: date | None = None,
+    first_date: date | None = None,
 ) -> DatasetAnalysisResponse:
     """months/categories/regions: tuples of (key, revenue, cost[, lines])."""
     by_month = [_group(*m) for m in months]
@@ -63,7 +64,7 @@ def make_analysis(
         last_y, last_m = map(int, by_month[-1].key.split("-"))
         if last_date is None:
             last_date = date(last_y, last_m, calendar.monthrange(last_y, last_m)[1])
-        period = Period(first_date=date(first_y, first_m, 1), last_date=last_date)
+        period = Period(first_date=first_date or date(first_y, first_m, 1), last_date=last_date)
     return DatasetAnalysisResponse(
         filters=NO_FILTERS,
         rows=RowCounts(total=total, valid=total - excluded, excluded=excluded, used=lines),
@@ -149,6 +150,20 @@ def test_month_change_partial_month():
     [found] = rules(build_insights(analysis), "month_change")
     assert "partial_month" in found.limitations
     assert found.values["last_date"] == "2025-11-14"
+
+
+def test_month_change_partial_previous_month():
+    analysis = make_analysis(months=TWO_MONTHS, first_date=date(2025, 10, 15))
+    [found] = rules(build_insights(analysis), "month_change")
+    assert found.limitations == ["partial_month"]
+    assert found.values["first_date"] == "2025-10-15"
+
+
+def test_month_change_first_date_in_older_month_is_not_partial():
+    months = (("2025-09", 1000, 600), *TWO_MONTHS)
+    analysis = make_analysis(months=months, first_date=date(2025, 9, 15))
+    [found] = rules(build_insights(analysis), "month_change")
+    assert found.limitations == []
 
 
 def test_month_change_few_rows():

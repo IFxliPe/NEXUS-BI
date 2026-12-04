@@ -20,7 +20,14 @@ const monthDrop = insight({
   severity: "alert",
   dimension: "month",
   subject: "2025-11",
-  values: { revenue: "700.00", gross_margin: "0.4286", change: "-0.3000", lines: "40", last_date: "2025-11-14" },
+  values: {
+    revenue: "700.00",
+    gross_margin: "0.4286",
+    change: "-0.3000",
+    lines: "40",
+    first_date: "2025-10-01",
+    last_date: "2025-11-14",
+  },
   baseline: { month: "2025-10", revenue: "1000.00", gross_margin: "0.4000" },
   threshold: "0.10",
   limitations: ["partial_month", "few_rows", "excluded_rows"],
@@ -37,6 +44,15 @@ describe("describeInsight", () => {
       "Based on fewer than 30 rows, so treat it with care.",
       "Some rows were left out because of errors.",
     ]);
+  });
+
+  test("month_change with an incomplete previous month", () => {
+    const cut = {
+      ...monthDrop,
+      values: { ...monthDrop.values, first_date: "2025-10-15", last_date: "2025-11-30" },
+      limitations: ["partial_month" as const],
+    };
+    expect(describeInsight(cut).notes).toEqual(["Oct 2025 may be incomplete: data starts on 15 Oct 2025."]);
   });
 
   test("month_change rise", () => {

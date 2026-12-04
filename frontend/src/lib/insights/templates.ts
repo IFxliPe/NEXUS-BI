@@ -43,20 +43,40 @@ function count(value: string | undefined): string {
   return formatCount(Number(value ?? 0));
 }
 
-function note(limitation: InsightLimitation, insight: Insight): string {
+/** Calendar check only: does an ISO date fall on the last day of its month? */
+function isMonthEnd(iso: string): boolean {
+  const [year, month, day] = iso.split("-").map(Number);
+  return day === new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+/** Which compared month is cut short, as the backend flagged with partial_month. */
+function partialMonthNotes(insight: Insight): string[] {
+  const { first_date: first = "", last_date: last = "" } = insight.values;
+  const previous = insight.baseline.month ?? "";
+  const notes: string[] = [];
+  if (first.startsWith(`${previous}-`) && !first.endsWith("-01")) {
+    notes.push(`${formatMonth(previous)} may be incomplete: data starts on ${formatDate(first)}.`);
+  }
+  if (last && !isMonthEnd(last)) {
+    notes.push(`${formatMonth(insight.subject ?? "")} may be incomplete: data ends on ${formatDate(last)}.`);
+  }
+  return notes;
+}
+
+function notesFor(limitation: InsightLimitation, insight: Insight): string[] {
   switch (limitation) {
     case "partial_month":
-      return `${formatMonth(insight.subject ?? "")} may be incomplete: data ends on ${formatDate(insight.values.last_date ?? "")}.`;
+      return partialMonthNotes(insight);
     case "few_rows":
-      return "Based on fewer than 30 rows, so treat it with care.";
+      return ["Based on fewer than 30 rows, so treat it with care."];
     case "excluded_rows":
-      return "Some rows were left out because of errors.";
+      return ["Some rows were left out because of errors."];
   }
 }
 
 export function describeInsight(insight: Insight): InsightText {
   const { values: v, baseline: b, subject } = insight;
-  const notes = insight.limitations.map((limitation) => note(limitation, insight));
+  const notes = insight.limitations.flatMap((limitation) => notesFor(limitation, insight));
   const name = subject ?? "";
   switch (insight.rule) {
     case "month_change": {
