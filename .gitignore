@@ -42,3 +42,4 @@ NEXUS_BI_MASTER_AUTONOMOUS_DEVELOPMENT_PROTOCOL.md
 # --- Private working brief for Claude Code ---
 CLAUDE.md
 .playwright-mcp/
+.superpowers/
