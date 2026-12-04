@@ -5,6 +5,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ApiError, validateDataset } from "@/lib/api/client";
 import type { ColumnMapping, DatasetValidationResponse } from "@/lib/api/types";
 
+import { Dashboard } from "@/components/dashboard/Dashboard";
+
 import { ValidationReport } from "./ValidationReport";
 
 type State =
@@ -23,6 +25,7 @@ export function UploadWorkspace() {
   const [state, setState] = useState<State>({ kind: "idle" });
   const [draft, setDraft] = useState<ColumnMapping>({});
   const [dragging, setDragging] = useState(false);
+  const [showDashboard, setShowDashboard] = useState(false);
   const requestRef = useRef<AbortController | null>(null);
   const inputId = useId();
 
@@ -33,6 +36,7 @@ export function UploadWorkspace() {
     const controller = new AbortController();
     requestRef.current = controller;
     setState({ kind: "checking", file });
+    setShowDashboard(false);
     try {
       const report = await validateDataset(file, mapping, controller.signal);
       setDraft(report.mapping);
@@ -53,6 +57,10 @@ export function UploadWorkspace() {
   const busy = state.kind === "checking";
   const report = state.kind === "done" ? state.report : null;
   const usedColumns = new Set(Object.values(draft).filter((c): c is string => c !== null));
+  const canAnalyze =
+    report !== null &&
+    report.missing_required.length === 0 &&
+    (report.quality.valid_rows ?? 0) > 0;
   const mappingChanged =
     report !== null && report.fields.some((f) => (draft[f.name] ?? null) !== report.mapping[f.name]);
 
@@ -168,6 +176,36 @@ export function UploadWorkspace() {
                 Check again with this mapping
               </button>
             </form>
+          </section>
+          <section aria-labelledby="dashboard-title" className="mt-12">
+            <h2 id="dashboard-title" className="text-xl font-semibold">
+              Dashboard
+            </h2>
+            {!canAnalyze ? (
+              <p className="mt-2 text-small text-bone-mute">
+                The dashboard needs every required field mapped and at least one valid row.
+              </p>
+            ) : showDashboard && !mappingChanged ? (
+              <Dashboard file={state.file} mapping={report.mapping} />
+            ) : (
+              <>
+                <p className="mt-2 text-small text-bone-mute">
+                  {mappingChanged
+                    ? "Check the file again with the new mapping before building the dashboard."
+                    : report.status === "has_errors"
+                      ? "Rows with errors are left out of every figure. The count is shown on the dashboard."
+                      : "Revenue, cost, profit and margin, calculated by the backend from the valid rows."}
+                </p>
+                <button
+                  type="button"
+                  className="btn-primary mt-4 disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={mappingChanged}
+                  onClick={() => setShowDashboard(true)}
+                >
+                  Build the dashboard
+                </button>
+              </>
+            )}
           </section>
           <ValidationReport report={report} />
         </>

@@ -17,9 +17,9 @@ NEXUS BI is a web application for exploring business data. The goal: upload a CS
 | Backend settings from environment, narrow CORS, consistent error format | Implemented |
 | Frontend to backend connection (live API status in the footer) | Implemented |
 | CSV upload and validation (`/upload`, `POST /api/v1/datasets/validate`, column mapping, quality report, synthetic sample file) | Implemented |
-| Metrics engine (`POST /api/v1/datasets/analyze`: revenue, cost, gross profit, gross margin, by month, category and region, with date and category filters; formulas in `docs/METRICS.md`) | Implemented (backend only; dashboard is Milestone 5) |
-| KPI calculations (revenue, costs, gross profit, margin) | Planned |
-| Interactive dashboard, insights, report export | Planned |
+| Metrics engine (`POST /api/v1/datasets/analyze`: revenue, cost, gross profit, gross margin, by month, category and region, with date and category filters; formulas in `docs/METRICS.md`) | Implemented |
+| Interactive dashboard on `/upload` (KPI cards, monthly trend, category and region breakdowns, date and category filters, table views) | Implemented |
+| Insights, report export | Planned |
 | Backend API tests (`pytest`) | Implemented |
 | Frontend tests and CI | Planned |
 

@@ -6,7 +6,7 @@ import { UploadWorkspace } from "@/components/upload/UploadWorkspace";
 
 export const metadata: Metadata = {
   title: "Upload data · NEXUS BI",
-  description: "Upload a retail sales CSV and check its quality before analysis.",
+  description: "Upload a retail sales CSV and check its quality, then explore revenue, cost and margin.",
 };
 
 export default function UploadPage() {
@@ -18,7 +18,7 @@ export default function UploadPage() {
         <p className="mt-4 max-w-measure text-bone-soft">
           Upload a CSV of retail sales: one row per order line, with an order ID, date,
           category, quantity, unit price and unit cost. NEXUS BI checks every row and shows
-          what it found. Nothing is calculated yet.
+          what it found, then builds a dashboard from the valid rows.
         </p>
         <div className="mt-10">
           <UploadWorkspace />

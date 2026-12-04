@@ -92,11 +92,13 @@ Acceptance: formulas match their documentation; zero revenue gives an unavailabl
 
 Done: `POST /api/v1/datasets/analyze` with optional date and category filters, pure Python `Decimal` (no pandas), formulas in `docs/METRICS.md`, 25 new tests.
 
-### Milestone 5 — Interactive Dashboard
+### Milestone 5 — Interactive Dashboard (done 2026-12-04)
 
 KPI cards, revenue trend, category and profitability views, date and category filters, loading, empty and error states.
 
 Acceptance: the dashboard shows backend results only; filters change the figures correctly; no chart is drawn from missing data.
+
+Done: dashboard on `/upload` after validation. KPI cards, monthly revenue line (breaks at months with no rows), revenue and margin by category, revenue by region, a table view per chart. Date and category filters are sent to the backend. Loading, empty and error states (with retry). Charts are hand-written SVG/HTML, no chart library. Money is formatted from the backend strings without floats. Browser verified at 390 and 1440 px; figures cross-checked with an independent Python sum. No frontend tests yet.
 
 ### Milestone 6 — Explainable Insights
 
