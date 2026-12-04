@@ -106,6 +106,21 @@ function drawMask(mask: HTMLCanvasElement, geo: Geometry, scale: number, backgro
   c.fillText(WORD, geo.w / 2, geo.baseline);
 }
 
+type StyleProp = "opacity" | "transform" | "visibility" | "pointerEvents";
+type PutStyle = (el: HTMLElement, prop: StyleProp, value: string) => void;
+
+/** A style writer that skips values already written (one cache per engine run). */
+function createStyleWriter(): PutStyle {
+  const written = new WeakMap<HTMLElement, Partial<Record<StyleProp, string>>>();
+  return (el, prop, value) => {
+    let last = written.get(el);
+    if (!last) written.set(el, (last = {}));
+    if (last[prop] === value) return;
+    last[prop] = value;
+    el.style[prop] = value;
+  };
+}
+
 function toggle(el: HTMLElement, attr: string, on: boolean): void {
   if (on) el.setAttribute(attr, "");
   else el.removeAttribute(attr);
@@ -116,33 +131,34 @@ function toggle(el: HTMLElement, attr: string, on: boolean): void {
  * The prompt and the final actions are never `visibility: hidden`: they must stay reachable
  * by Tab (focusing them scrolls their act into view, see onFocus).
  */
-function apply(r: StageRefs, f: FrameState): void {
-  r.cue.style.opacity = String(f.cueOpacity);
-  r.mask.style.opacity = String(f.maskOpacity);
-  r.mask.style.visibility = f.maskOpacity <= 0 ? "hidden" : "visible";
+function apply(r: StageRefs, f: FrameState, put: PutStyle): void {
+  put(r.cue, "opacity", String(f.cueOpacity));
+  put(r.mask, "opacity", String(f.maskOpacity));
+  put(r.mask, "visibility", f.maskOpacity <= 0 ? "hidden" : "visible");
 
-  r.photo.style.transform = `translate3d(${f.photoX}px,${f.photoY}px,0) scale(${f.photoScale})`;
-  r.veil.style.opacity = String(f.veilOpacity);
-  r.top.style.opacity = String(f.topOpacity);
-  r.top.style.transform = `translate3d(0,${f.topY}px,0)`;
-  r.ask.style.opacity = String(f.askOpacity);
-  r.ask.style.transform = `translate3d(-50%,${f.askY}px,0) scale(${f.askScale})`;
-  r.ask.style.pointerEvents = f.askInteractive ? "auto" : "none";
+  put(r.photo, "transform", `translate3d(${f.photoX}px,${f.photoY}px,0) scale(${f.photoScale})`);
+  put(r.veil, "opacity", String(f.veilOpacity));
+  put(r.top, "opacity", String(f.topOpacity));
+  put(r.top, "transform", `translate3d(0,${f.topY}px,0)`);
+  put(r.ask, "opacity", String(f.askOpacity));
+  put(r.ask, "transform", `translate3d(-50%,${f.askY}px,0) scale(${f.askScale})`);
+  put(r.ask, "pointerEvents", f.askInteractive ? "auto" : "none");
 
-  r.engine.style.opacity = String(f.engineOpacity);
-  r.engine.style.visibility = f.engineOpacity > 0 ? "visible" : "hidden";
-  r.art.style.transform = `translate3d(calc(-50% + ${f.artX}px),calc(-50% + ${f.artY}px),0) scale(${f.artScale}) rotate(${f.artRotate}deg)`;
-  r.steps.style.opacity = String(f.stepsOpacity);
-  r.steps.style.transform = `translate3d(0,calc(-50% + ${f.stepsY}px),0)`;
+  put(r.engine, "opacity", String(f.engineOpacity));
+  put(r.engine, "visibility", f.engineOpacity > 0 ? "visible" : "hidden");
+  put(r.art, "transform", `translate3d(calc(-50% + ${f.artX}px),calc(-50% + ${f.artY}px),0) scale(${f.artScale}) rotate(${f.artRotate}deg)`);
+  put(r.steps, "opacity", String(f.stepsOpacity));
+  put(r.steps, "transform", `translate3d(0,calc(-50% + ${f.stepsY}px),0)`);
   r.stepItems.forEach((item, i) => toggle(item, "data-on", i === f.activeStep));
   const tilt = `perspective(800px) rotateY(${f.tiltY}deg) rotateX(${f.tiltX}deg)`;
-  r.card1.style.opacity = r.card2.style.opacity = String(f.cardsOpacity);
-  r.card1.style.transform = `translate3d(${f.card1X}px,${f.card1Y}px,0) ${tilt}`;
-  r.card2.style.transform = `translate3d(${f.card2X}px,${f.card2Y}px,0) ${tilt}`;
+  put(r.card1, "opacity", String(f.cardsOpacity));
+  put(r.card2, "opacity", String(f.cardsOpacity));
+  put(r.card1, "transform", `translate3d(${f.card1X}px,${f.card1Y}px,0) ${tilt}`);
+  put(r.card2, "transform", `translate3d(${f.card2X}px,${f.card2Y}px,0) ${tilt}`);
 
-  r.final.style.opacity = String(f.finalOpacity);
-  r.final.style.transform = `translate3d(0,${f.finalY}px,0)`;
-  r.final.style.pointerEvents = f.finalInteractive ? "auto" : "none";
+  put(r.final, "opacity", String(f.finalOpacity));
+  put(r.final, "transform", `translate3d(0,${f.finalY}px,0)`);
+  put(r.final, "pointerEvents", f.finalInteractive ? "auto" : "none");
 
   toggle(r.header, "data-onphoto", f.headerOnPhoto);
   r.dots.forEach((dot, i) => toggle(dot, "data-on", i === f.activeAct));
@@ -165,6 +181,7 @@ export function useScrollEngine(
 
     const root = document.documentElement;
     const pointer = { nx: 0, ny: 0, sx: 0, sy: 0 };
+    const put = createStyleWriter();
     let geo = measure(r.mask);
     let background = readBackground();
     let lastMaskScale = -1;
@@ -178,7 +195,7 @@ export function useScrollEngine(
     const render = () => {
       const p = clamp(window.scrollY / geo.maxScroll);
       const f = computeFrame(p, geo, { x: pointer.sx, y: pointer.sy }, geo.need);
-      apply(r, f);
+      apply(r, f, put);
 
       if (fontReady && f.maskOpacity > 0 && f.maskScale !== lastMaskScale) {
         drawMask(r.mask, geo, f.maskScale, background);
@@ -234,6 +251,8 @@ export function useScrollEngine(
     };
 
     const onPointer = (e: PointerEvent) => {
+      // Parallax follows a mouse or pen only: a finger moving to scroll is not aiming.
+      if (e.pointerType === "touch") return;
       pointer.nx = (e.clientX / geo.w) * 2 - 1;
       pointer.ny = (e.clientY / geo.h) * 2 - 1;
       schedule();
