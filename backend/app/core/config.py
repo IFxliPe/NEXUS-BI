@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "NEXUS BI API"
-    app_version: str = "0.2.0"
+    app_version: str = "0.3.0"
     environment: Literal["development", "test", "production"] = "development"
     api_prefix: str = "/api/v1"
     # Comma-separated list in the environment, e.g.
@@ -29,6 +29,12 @@ class Settings(BaseSettings):
     cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
     )
+
+    # CSV upload limits. The size limit is also checked against Content-Length
+    # before the request body is read.
+    upload_max_bytes: int = Field(default=5 * 1024 * 1024, gt=0, le=50 * 1024 * 1024)
+    upload_max_rows: int = Field(default=50_000, gt=0)
+    upload_max_columns: int = Field(default=50, gt=1)
 
     @field_validator("cors_origins", mode="before")
     @classmethod

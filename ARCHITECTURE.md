@@ -112,7 +112,9 @@ The frontend calls the backend directly from the browser at `NEXT_PUBLIC_API_BAS
 ## Security notes
 
 - No secrets in the repository. `.env` files are ignored by Git; `.env.example` will list variable names only (Planned).
-- No user data is handled yet. Uploads, validation and persistence are Planned and will follow the rules in `NEXUS_BI_MASTER.md` (server-side validation, size limits, safe parsing).
+- CSV uploads (`POST /api/v1/datasets/validate`) are validated in memory and never stored: size limit checked on `Content-Length` and on the bytes read (5 MB default), row and column limits, `.csv` only, binary and UTF-16 files rejected, UTF-8 with Windows-1252 fallback, strict CSV parsing with safe error messages. Cell values are never evaluated; values that look like spreadsheet formulas are reported as warnings. Every data row is counted as valid or invalid; none is dropped silently. Limits: `NEXUS_UPLOAD_MAX_*` in `backend/.env.example`.
+- Known limit: a request without `Content-Length` (chunked) is spooled by the multipart parser before the size check. A reverse proxy body limit is needed in production (Milestone 10).
+- Persistence is Planned (Milestone 8).
 - The `/lab` routes answer 404 in production builds.
 
 ## Decisions record

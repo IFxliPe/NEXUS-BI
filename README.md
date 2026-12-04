@@ -16,7 +16,7 @@ NEXUS BI is a web application for exploring business data. The goal: upload a CS
 | Backend health endpoint `GET /api/v1/health` | Implemented |
 | Backend settings from environment, narrow CORS, consistent error format | Implemented |
 | Frontend to backend connection (live API status in the footer) | Implemented |
-| CSV upload and validation | Planned |
+| CSV upload and validation (`/upload`, `POST /api/v1/datasets/validate`, column mapping, quality report, synthetic sample file) | Implemented |
 | KPI calculations (revenue, costs, gross profit, margin) | Planned |
 | Interactive dashboard, insights, report export | Planned |
 | Backend API tests (`pytest`) | Implemented |

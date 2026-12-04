@@ -19,6 +19,21 @@ from app.schemas.errors import ErrorBody, ErrorDetail, ErrorResponse
 
 logger = logging.getLogger("nexus.errors")
 
+
+class AppError(Exception):
+    """An expected error with a specific machine code and a safe message.
+
+    Raise it from services or routes; the handler turns it into the
+    standard error format with the given status code.
+    """
+
+    def __init__(self, status: int, code: str, message: str, details: list[ErrorDetail] | None = None) -> None:
+        super().__init__(message)
+        self.status = status
+        self.code = code
+        self.message = message
+        self.details = details
+
 _STATUS_CODES: dict[int, str] = {
     400: "bad_request",
     401: "unauthorized",
@@ -36,6 +51,10 @@ _STATUS_CODES: dict[int, str] = {
 def _response(status: int, code: str, message: str, details: list[ErrorDetail] | None = None, headers: dict[str, str] | None = None) -> JSONResponse:
     body = ErrorResponse(error=ErrorBody(code=code, message=message, details=details))
     return JSONResponse(status_code=status, content=body.model_dump(), headers=headers)
+
+
+async def app_error_handler(_: Request, exc: AppError) -> JSONResponse:
+    return _response(exc.status, exc.code, exc.message, exc.details)
 
 
 async def http_exception_handler(_: Request, exc: StarletteHTTPException) -> JSONResponse:
@@ -64,6 +83,7 @@ async def unhandled_exception_handler(_: Request, exc: Exception) -> JSONRespons
 
 
 def register_error_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(AppError, app_error_handler)
     app.add_exception_handler(StarletteHTTPException, http_exception_handler)
     app.add_exception_handler(RequestValidationError, validation_exception_handler)
     app.add_exception_handler(Exception, unhandled_exception_handler)

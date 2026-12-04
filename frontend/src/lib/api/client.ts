@@ -1,4 +1,11 @@
-import { isApiErrorResponse, isHealthResponse, type HealthResponse } from "./types";
+import {
+  isApiErrorResponse,
+  isDatasetValidationResponse,
+  isHealthResponse,
+  type ColumnMapping,
+  type DatasetValidationResponse,
+  type HealthResponse,
+} from "./types";
 
 /**
  * Base URL of the NEXUS BI backend.
@@ -10,6 +17,8 @@ export const API_BASE_URL = (
 
 const API_PREFIX = "/api/v1";
 const DEFAULT_TIMEOUT_MS = 5000;
+// Uploads send up to a few megabytes and the backend checks every row.
+const UPLOAD_TIMEOUT_MS = 60_000;
 
 /** Error raised for any failed API call, with a code the UI can switch on. */
 export class ApiError extends Error {
@@ -23,15 +32,21 @@ export class ApiError extends Error {
   }
 }
 
-async function getJson(path: string, signal?: AbortSignal): Promise<unknown> {
-  const timeout = AbortSignal.timeout(DEFAULT_TIMEOUT_MS);
+async function requestJson(
+  path: string,
+  init: { method: "GET" | "POST"; body?: FormData; timeoutMs?: number },
+  signal?: AbortSignal,
+): Promise<unknown> {
+  const timeout = AbortSignal.timeout(init.timeoutMs ?? DEFAULT_TIMEOUT_MS);
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
 
   let response: Response;
   try {
+    // A FormData body sets its own multipart Content-Type with the boundary.
     response = await fetch(`${API_BASE_URL}${API_PREFIX}${path}`, {
-      method: "GET",
+      method: init.method,
       headers: { Accept: "application/json" },
+      body: init.body,
       cache: "no-store",
       signal: combined,
     });
@@ -53,8 +68,31 @@ async function getJson(path: string, signal?: AbortSignal): Promise<unknown> {
 }
 
 export async function getHealth(signal?: AbortSignal): Promise<HealthResponse> {
-  const body = await getJson("/health", signal);
+  const body = await requestJson("/health", { method: "GET" }, signal);
   if (!isHealthResponse(body)) {
+    throw new ApiError("invalid_response", "The backend answer does not match the contract.");
+  }
+  return body;
+}
+
+/**
+ * Send a CSV file for validation. Nothing is stored on the server.
+ * Pass a mapping to override the detected column mapping.
+ */
+export async function validateDataset(
+  file: File,
+  mapping?: ColumnMapping,
+  signal?: AbortSignal,
+): Promise<DatasetValidationResponse> {
+  const form = new FormData();
+  form.append("file", file);
+  if (mapping) form.append("mapping", JSON.stringify(mapping));
+  const body = await requestJson(
+    "/datasets/validate",
+    { method: "POST", body: form, timeoutMs: UPLOAD_TIMEOUT_MS },
+    signal,
+  );
+  if (!isDatasetValidationResponse(body)) {
     throw new ApiError("invalid_response", "The backend answer does not match the contract.");
   }
   return body;

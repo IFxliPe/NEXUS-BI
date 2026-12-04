@@ -78,7 +78,7 @@ Includes the original first milestone that was never completed: the frontend cal
 
 Acceptance: both apps start with documented commands, the browser shows the backend's answer, a request from a non-allowed origin is rejected, tests pass.
 
-### Milestone 3 — Data Upload and Validation
+### Milestone 3 — Data Upload and Validation (done 2026-12-04)
 
 Secure CSV upload (size and type limits, encoding, parse errors without stack traces, no formula execution), column detection and manual mapping, data preview, data-quality report, useful validation messages. A synthetic retail sample file, clearly labelled as synthetic.
 

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Fragment, type CSSProperties } from "react";
 import { IntelligenceSphere } from "@/components/visualization/IntelligenceSphere";
 import { PlannedCards } from "./PlannedCards";
@@ -37,8 +38,14 @@ export function Hero() {
             uncover patterns, and make clearer decisions.
           </p>
 
-          <div className="hero-rise mt-8 lg:mt-10" style={step(6)}>
-            <a href="#capabilities" className="btn-primary">
+          <div
+            className="hero-rise mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 lg:mt-10"
+            style={step(6)}
+          >
+            <Link href="/upload" className="btn-primary">
+              Upload a CSV
+            </Link>
+            <a href="#capabilities" className="link-quiet">
               See what&apos;s planned
             </a>
           </div>
