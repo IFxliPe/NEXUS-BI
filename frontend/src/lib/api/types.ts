@@ -124,3 +124,58 @@ export function isDatasetValidationResponse(value: unknown): value is DatasetVal
     Array.isArray(value.quality.columns)
   );
 }
+
+// ---------------------------------------------------------------- analysis
+
+/**
+ * Money and ratio values are decimal strings ("1234.50"), computed by the
+ * backend. Format them for display; never recompute business figures here.
+ */
+export interface MetricValues {
+  revenue: string;
+  cost: string;
+  gross_profit: string;
+  /** Ratio with 4 decimals ("0.3125" = 31.25 %). Null when revenue is zero. */
+  gross_margin: string | null;
+  orders: number;
+  lines: number;
+  units: number;
+}
+
+export interface GroupMetrics extends MetricValues {
+  key: string;
+}
+
+export interface AnalysisFilters {
+  date_from: string | null;
+  date_to: string | null;
+  categories: string[];
+}
+
+export interface DatasetAnalysisResponse {
+  filters: AnalysisFilters;
+  rows: { total: number; valid: number; excluded: number; used: number };
+  period: { first_date: string; last_date: string } | null;
+  summary: MetricValues;
+  by_month: GroupMetrics[];
+  by_category: GroupMetrics[];
+  by_region: GroupMetrics[];
+  categories: string[];
+  notices: string[];
+}
+
+/** Shallow runtime check of the parts the UI relies on. */
+export function isDatasetAnalysisResponse(value: unknown): value is DatasetAnalysisResponse {
+  return (
+    isRecord(value) &&
+    isRecord(value.filters) &&
+    isRecord(value.rows) &&
+    isRecord(value.summary) &&
+    typeof value.summary.revenue === "string" &&
+    Array.isArray(value.by_month) &&
+    Array.isArray(value.by_category) &&
+    Array.isArray(value.by_region) &&
+    Array.isArray(value.categories) &&
+    Array.isArray(value.notices)
+  );
+}

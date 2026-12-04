@@ -84,11 +84,13 @@ Secure CSV upload (size and type limits, encoding, parse errors without stack tr
 
 Acceptance: valid files accepted; empty, malformed, oversized and unsupported files rejected with clear messages; no rows silently dropped; unit and API tests for both cases.
 
-### Milestone 4 — Business Intelligence Engine
+### Milestone 4 — Business Intelligence Engine (done 2026-12-04)
 
 Deterministic revenue, cost, gross profit and gross margin in the Python backend, with documented formulas and behaviour for zero revenue, missing values and duplicate order identifiers. Pandas and NumPy only when justified.
 
 Acceptance: formulas match their documentation; zero revenue gives an unavailable margin, not infinity; results are reproducible and tested.
+
+Done: `POST /api/v1/datasets/analyze` with optional date and category filters, pure Python `Decimal` (no pandas), formulas in `docs/METRICS.md`, 25 new tests.
 
 ### Milestone 5 — Interactive Dashboard
 

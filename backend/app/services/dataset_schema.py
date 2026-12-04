@@ -21,7 +21,13 @@ class FieldSpec:
     aliases: tuple[str, ...]
     # Smallest accepted value for numeric fields (inclusive).
     min_value: int | None = None
+    # Largest accepted value (inclusive). Keeps sums far inside the precision
+    # used by the metrics engine and rejects obvious typos.
+    max_value: int | None = None
 
+
+MAX_QUANTITY = 1_000_000_000
+MAX_AMOUNT = 1_000_000_000_000
 
 FIELDS: tuple[FieldSpec, ...] = (
     FieldSpec(
@@ -48,17 +54,17 @@ FIELDS: tuple[FieldSpec, ...] = (
     FieldSpec(
         "quantity", "Quantity", "integer", True,
         ("quantity", "qty", "units", "units_sold", "quantity_sold"),
-        min_value=1,
+        min_value=1, max_value=MAX_QUANTITY,
     ),
     FieldSpec(
         "unit_price", "Unit price", "decimal", True,
         ("unit_price", "price", "sale_price", "selling_price", "price_per_unit"),
-        min_value=0,
+        min_value=0, max_value=MAX_AMOUNT,
     ),
     FieldSpec(
         "unit_cost", "Unit cost", "decimal", True,
         ("unit_cost", "cost", "cost_price", "purchase_price", "cost_per_unit"),
-        min_value=0,
+        min_value=0, max_value=MAX_AMOUNT,
     ),
 )
 

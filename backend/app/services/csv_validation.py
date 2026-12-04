@@ -239,6 +239,8 @@ def check_value(spec: FieldSpec, value: str) -> tuple[str, str] | None:
         return None
     if spec.min_value is not None and number < spec.min_value:
         return "out_of_range", f"{spec.label} must be at least {spec.min_value}; got {_echo(value)}."
+    if spec.max_value is not None and number > spec.max_value:
+        return "out_of_range", f"{spec.label} must be at most {spec.max_value:,}; got {_echo(value)}."
     return None
 
 

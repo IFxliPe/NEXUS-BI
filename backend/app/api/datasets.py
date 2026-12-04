@@ -1,11 +1,14 @@
-"""Dataset upload and validation.
+"""Dataset upload, validation and analysis.
 
-The upload is validated in memory and discarded: nothing is stored yet
-(persistence is Milestone 8). To change the column mapping, the client
-sends the same file again with a "mapping" form field.
+The upload is processed in memory and discarded: nothing is stored yet
+(persistence is Milestone 8). To change the column mapping or the filters,
+the client sends the same file again with the matching form fields.
 """
 
 import json
+import re
+from dataclasses import dataclass
+from datetime import date
 from pathlib import PurePath
 from typing import Annotated
 
@@ -17,7 +20,9 @@ from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 from app.schemas.datasets import DatasetValidationResponse
 from app.schemas.errors import ErrorResponse
+from app.schemas.metrics import AnalysisFilters, DatasetAnalysisResponse
 from app.services.csv_validation import UploadLimits, validate_dataset
+from app.services.metrics import analyze_dataset
 
 router = APIRouter(tags=["datasets"])
 
@@ -35,6 +40,9 @@ ALLOWED_PART_TYPES = {
 # Room for the multipart boundaries and the small "mapping" field.
 FORM_OVERHEAD_BYTES = 64 * 1024
 MAX_FILENAME_LENGTH = 255
+MAX_FILTER_CATEGORIES = 200
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+FORM_FIELDS = ("mapping", "date_from", "date_to", "categories")
 
 _ERRORS = {status: {"model": ErrorResponse} for status in (400, 413, 415, 422)}
 
@@ -54,16 +62,40 @@ def _parse_mapping(value: str) -> dict[str, str | None]:
     return data
 
 
-@router.post(
-    "/datasets/validate",
-    response_model=DatasetValidationResponse,
-    responses=_ERRORS,
-    summary="Validate a CSV file and report its quality",
-)
-async def validate_upload(
-    request: Request,
-    settings: Annotated[Settings, Depends(get_settings)],
-) -> DatasetValidationResponse:
+def _parse_date(name: str, value: str | None) -> date | None:
+    if not value:
+        return None
+    try:
+        if not _DATE_RE.match(value):
+            raise ValueError
+        return date.fromisoformat(value)
+    except ValueError:
+        raise AppError(422, "invalid_filter", f"{name} must be a date in YYYY-MM-DD format.") from None
+
+
+def _parse_categories(value: str | None) -> list[str]:
+    if not value:
+        return []
+    try:
+        data = json.loads(value)
+    except json.JSONDecodeError:
+        raise AppError(422, "invalid_filter", "categories is not valid JSON.") from None
+    if not isinstance(data, list) or not all(isinstance(item, str) for item in data):
+        raise AppError(422, "invalid_filter", "categories must be a list of category names.")
+    if len(data) > MAX_FILTER_CATEGORIES:
+        raise AppError(422, "invalid_filter", f"Select at most {MAX_FILTER_CATEGORIES} categories.")
+    return sorted({item.strip() for item in data if item.strip()})
+
+
+@dataclass(frozen=True)
+class _Upload:
+    raw: bytes
+    filename: str
+    fields: dict[str, str]
+
+
+async def _read_upload(request: Request, settings: Settings) -> _Upload:
+    """Read the multipart form: one CSV file plus the small text fields."""
     if not request.headers.get("content-type", "").startswith("multipart/form-data"):
         raise AppError(
             415, "unsupported_media_type",
@@ -78,7 +110,9 @@ async def validate_upload(
     if declared.isdigit() and int(declared) > settings.upload_max_bytes + FORM_OVERHEAD_BYTES:
         raise too_large
 
-    async with request.form(max_files=1, max_fields=1, max_part_size=FORM_OVERHEAD_BYTES) as form:
+    async with request.form(
+        max_files=1, max_fields=len(FORM_FIELDS), max_part_size=FORM_OVERHEAD_BYTES,
+    ) as form:
         upload = form.get("file")
         if not isinstance(upload, UploadFile):
             raise AppError(422, "missing_file", "No file was sent. Choose a CSV file to upload.")
@@ -96,13 +130,56 @@ async def validate_upload(
         if len(raw) > settings.upload_max_bytes:
             raise too_large
 
-        mapping_field = form.get("mapping")
-        manual_mapping = _parse_mapping(mapping_field) if isinstance(mapping_field, str) else None
+        fields = {name: value for name in FORM_FIELDS if isinstance(value := form.get(name), str)}
+    return _Upload(raw=raw, filename=filename, fields=fields)
 
-    limits = UploadLimits(
+
+def _limits(settings: Settings) -> UploadLimits:
+    return UploadLimits(
         max_bytes=settings.upload_max_bytes,
         max_rows=settings.upload_max_rows,
         max_columns=settings.upload_max_columns,
     )
+
+
+def _mapping(upload: _Upload) -> dict[str, str | None] | None:
+    value = upload.fields.get("mapping")
+    return _parse_mapping(value) if value is not None else None
+
+
+@router.post(
+    "/datasets/validate",
+    response_model=DatasetValidationResponse,
+    responses=_ERRORS,
+    summary="Validate a CSV file and report its quality",
+)
+async def validate_upload(
+    request: Request,
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> DatasetValidationResponse:
+    upload = await _read_upload(request, settings)
     # Parsing is CPU work; keep it off the event loop.
-    return await run_in_threadpool(validate_dataset, raw, filename, limits, manual_mapping)
+    return await run_in_threadpool(
+        validate_dataset, upload.raw, upload.filename, _limits(settings), _mapping(upload),
+    )
+
+
+@router.post(
+    "/datasets/analyze",
+    response_model=DatasetAnalysisResponse,
+    responses=_ERRORS,
+    summary="Compute revenue, cost, gross profit and gross margin for a CSV file",
+)
+async def analyze_upload(
+    request: Request,
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> DatasetAnalysisResponse:
+    upload = await _read_upload(request, settings)
+    filters = AnalysisFilters(
+        date_from=_parse_date("date_from", upload.fields.get("date_from")),
+        date_to=_parse_date("date_to", upload.fields.get("date_to")),
+        categories=_parse_categories(upload.fields.get("categories")),
+    )
+    return await run_in_threadpool(
+        analyze_dataset, upload.raw, _limits(settings), _mapping(upload), filters,
+    )

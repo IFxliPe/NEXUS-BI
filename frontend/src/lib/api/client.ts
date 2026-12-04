@@ -1,8 +1,11 @@
 import {
   isApiErrorResponse,
+  isDatasetAnalysisResponse,
   isDatasetValidationResponse,
   isHealthResponse,
+  type AnalysisFilters,
   type ColumnMapping,
+  type DatasetAnalysisResponse,
   type DatasetValidationResponse,
   type HealthResponse,
 } from "./types";
@@ -93,6 +96,33 @@ export async function validateDataset(
     signal,
   );
   if (!isDatasetValidationResponse(body)) {
+    throw new ApiError("invalid_response", "The backend answer does not match the contract.");
+  }
+  return body;
+}
+
+/**
+ * Send a CSV file and get revenue, cost, gross profit and gross margin,
+ * computed by the backend. Nothing is stored on the server.
+ */
+export async function analyzeDataset(
+  file: File,
+  options: { mapping?: ColumnMapping; filters?: Partial<AnalysisFilters> } = {},
+  signal?: AbortSignal,
+): Promise<DatasetAnalysisResponse> {
+  const { mapping, filters } = options;
+  const form = new FormData();
+  form.append("file", file);
+  if (mapping) form.append("mapping", JSON.stringify(mapping));
+  if (filters?.date_from) form.append("date_from", filters.date_from);
+  if (filters?.date_to) form.append("date_to", filters.date_to);
+  if (filters?.categories?.length) form.append("categories", JSON.stringify(filters.categories));
+  const body = await requestJson(
+    "/datasets/analyze",
+    { method: "POST", body: form, timeoutMs: UPLOAD_TIMEOUT_MS },
+    signal,
+  );
+  if (!isDatasetAnalysisResponse(body)) {
     throw new ApiError("invalid_response", "The backend answer does not match the contract.");
   }
   return body;

@@ -1,0 +1,72 @@
+# Metrics engine — formulas and rules
+
+Source: `backend/app/services/metrics.py`. Tests: `backend/tests/test_metrics.py` and `backend/tests/test_analyze_api.py`. If a formula changes, change this file, the code and the tests together.
+
+Endpoint: `POST /api/v1/datasets/analyze` (multipart). Fields:
+
+| Field | Required | Format |
+|---|---|---|
+| `file` | yes | CSV file, same rules as `/datasets/validate` |
+| `mapping` | no | JSON object, field name to column name (as in validation) |
+| `date_from`, `date_to` | no | `YYYY-MM-DD`, inclusive |
+| `categories` | no | JSON array of category names; empty means all |
+
+Nothing is stored. Every figure comes from this engine; the frontend only formats it.
+
+## Unit of data
+
+One row is one order line. The fields are described in `backend/app/services/dataset_schema.py`.
+
+## Formulas
+
+For each order line *i*:
+
+- line revenue = quantity × unit_price
+- line cost = quantity × unit_cost
+
+For any set of lines (the whole file after filters, one month, one category, one region):
+
+- **Revenue** = Σ line revenue
+- **Cost** = Σ line cost
+- **Gross profit** = Revenue − Cost
+- **Gross margin** = Gross profit ÷ Revenue, given as a ratio (`0.3125` = 31.25 %)
+- **Orders** = number of distinct `order_id` values
+- **Lines** = number of rows used
+- **Units** = Σ quantity
+
+Revenue is gross sales: the dataset has no discount, tax or return fields, so none are applied.
+
+## Precision and rounding
+
+- Arithmetic uses Python `Decimal`, never floats, so `0.10 + 0.20` is exactly `0.30`.
+- Sums are exact. Input limits (quantity ≤ 1,000,000,000; unit price and unit cost ≤ 1,000,000,000,000) keep them within the 60 significant digits used.
+- Rounding happens once, at the end, with **round half up**: money to 2 decimals, margin to 4 decimals.
+- Gross profit and gross margin are computed from the unrounded revenue and cost, so gross profit can differ by 0.01 from (rounded revenue − rounded cost).
+- For the same reason, the rounded group figures may not add up exactly to the rounded total.
+- A rounded zero is always `0.00`, never `-0.00`.
+- Money and ratios are sent as JSON strings to keep their exact decimal value.
+
+## Edge cases
+
+| Case | Behaviour |
+|---|---|
+| Revenue is zero | Gross margin is `null` ("not available"), never infinity or an error. A notice says why. |
+| Cost above price | Gross profit and margin are negative. This is valid data. |
+| Row with an error (bad number, bad date, missing required value, wrong number of columns, value out of range) | Excluded from every figure and counted in `rows.excluded`, with a notice. The validation report lists the reasons. |
+| Empty optional value (`product`, `region`) | The row is used. In the region breakdown it appears under `(not specified)`. |
+| No `region` column mapped | `by_region` is an empty list. |
+| Required field not mapped | The request is rejected with `422 mapping_incomplete`. |
+| Same `order_id` on several rows | Normal: an order has one row per product. All rows count; the order counts once in **Orders**. |
+| Exact duplicate rows | Kept and counted, as the validation report already announces. They are not merged, because two identical lines can be real (the same product bought twice in one order). |
+| Same `order_id` with different dates | Counted once in the totals and once in each month it appears. A notice reports how many. |
+| An order spanning several categories, months or regions | Counted once in each group it touches, so group order counts can add up to more than the total. |
+| No row matches the filters | All money is `0.00`, margin is `null`, `period` is `null`, breakdowns are empty, with a notice. |
+| `date_from` after `date_to`, or a malformed filter | Rejected with `422 invalid_filter`. |
+
+## Breakdowns and ordering
+
+- `by_month`: key `YYYY-MM`, oldest first.
+- `by_category`, `by_region`: highest revenue first; equal revenue sorted by name.
+- `categories`: every category in the valid rows, before filters, sorted by name (for filter controls).
+
+Results do not depend on row order: the same file, in any order, gives the same response (tested).
