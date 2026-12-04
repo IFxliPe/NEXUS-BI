@@ -162,6 +162,33 @@ export interface DatasetAnalysisResponse {
   by_region: GroupMetrics[];
   categories: string[];
   notices: string[];
+  /** Rule-based findings, most severe first. See docs/METRICS.md, "Insights". */
+  insights: Insight[];
+}
+
+export type InsightRule =
+  | "month_change"
+  | "concentration"
+  | "lowest_margin"
+  | "loss_making"
+  | "excluded_rows"
+  | "short_history";
+export type InsightSeverity = "alert" | "watch" | "info";
+export type InsightLimitation = "partial_month" | "few_rows" | "excluded_rows";
+
+export interface Insight {
+  rule: InsightRule;
+  severity: InsightSeverity;
+  dimension: "month" | "category" | "region" | "dataset";
+  /** Month "YYYY-MM", category or region key; null for the whole dataset. */
+  subject: string | null;
+  /** Evidence. Every figure is a string computed by the backend. */
+  values: Record<string, string>;
+  /** What the evidence was compared with. */
+  baseline: Record<string, string>;
+  /** The minimum that makes the rule fire. */
+  threshold: string;
+  limitations: InsightLimitation[];
 }
 
 /** Shallow runtime check of the parts the UI relies on. */
@@ -173,6 +200,7 @@ export function isDatasetAnalysisResponse(value: unknown): value is DatasetAnaly
     isRecord(value.summary) &&
     typeof value.summary.revenue === "string" &&
     Array.isArray(value.by_month) &&
+    Array.isArray(value.insights) &&
     Array.isArray(value.by_category) &&
     Array.isArray(value.by_region) &&
     Array.isArray(value.categories) &&
