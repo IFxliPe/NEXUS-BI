@@ -1,0 +1,62 @@
+import type { Messages } from "./index";
+
+// French typography: a narrow no-break space (U+202F) goes before ? ! : and %,
+// and is the thousands separator. Written as \u202F so it stays visible here.
+export const fr: Messages = {
+  header: {
+    home: "Accueil NEXUS BI",
+    nav: "Principal",
+    product: "Produit",
+    howItWorks: "Fonctionnement",
+    getStarted: "Commencer",
+    signIn: "Connexion",
+    signInSoon: "Bientôt disponible",
+    language: "Langue",
+    themeToLight: "Passer au thème clair",
+    themeToDark: "Passer au thème sombre",
+  },
+  cue: {
+    scroll: "Faites défiler pour entrer dans vos données",
+  },
+  ask: {
+    title: "Interrogez vos données.",
+    subtitle: "Posez une question. NEXUS calcule la réponse et vous montre le calcul.",
+    button: "Demander",
+    question: "Quelle catégorie a eu la meilleure marge en mars\u202F?",
+    chipRegion: "Quelle région a le plus vendu\u202F?",
+    chipMargin: "Pourquoi la marge a-t-elle baissé\u202F?",
+    chipCompare: "Comparer 2025 et 2026",
+    answerLabel: "Réponse",
+    answerValue: "Maison\u202F: 41,8\u202F% de marge",
+    answerDetail: "3,2 points de plus qu’en février. Calculé à partir de 1\u202F204 lignes.",
+  },
+  layers: {
+    title: "Sous chaque réponse, vos données couche par couche.",
+    uploadTitle: "Importez votre fichier",
+    uploadBody: "Déposez un CSV de ventes. Rien n’est conservé sans votre accord.",
+    validateTitle: "NEXUS le valide",
+    validateBody: "Dates, quantités et prix vérifiés ligne par ligne, avec un rapport d’erreurs.",
+    readTitle: "Lisez la réponse",
+    readBody: "Chiffre d’affaires, marge et tendances, avec le calcul derrière chaque nombre.",
+    validationCardTitle: "Validation",
+    validationCardBody: "Chaque ligne est vérifiée avant d’entrer dans un indicateur.",
+    metricsCardTitle: "Indicateurs",
+    metricsCardBody: "Calculés en Python. L’IA explique, elle n’invente jamais.",
+  },
+  start: {
+    title: "Commencez avec un fichier.",
+    body: "Importez votre premier CSV et voyez clair dans vos données.",
+    upload: "Importer un CSV",
+    example: "Voir un exemple",
+    inventedValue: "0",
+    inventedLabel: "chiffre inventé",
+    checkedValue: "100\u202F%",
+    checkedLabel: "des lignes vérifiées avant tout indicateur",
+    languagesValue: "4",
+    languagesLabel: "langues",
+  },
+  common: {
+    synthetic: "Exemple synthétique",
+    skip: "Aller au contenu",
+  },
+};
