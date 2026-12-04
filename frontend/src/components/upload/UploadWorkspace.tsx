@@ -101,7 +101,7 @@ export function UploadWorkspace() {
           CSV only, up to 5 MB and 50,000 rows. UTF-8 is preferred. The file is checked and
           not stored.
         </p>
-        <a href={SAMPLE_URL} download className="link-quiet text-small">
+        <a id="sample" href={SAMPLE_URL} download className="link-quiet text-small">
           Download the synthetic sample file (invented data)
         </a>
       </div>
