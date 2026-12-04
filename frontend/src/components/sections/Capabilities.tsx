@@ -2,6 +2,8 @@
 // hero's call to action. They are numbered because they are the product's
 // workflow, in order: each step needs the one before it.
 
+import type { CSSProperties } from "react";
+
 const CAPABILITIES = [
   {
     name: "Data upload and validation",
@@ -37,7 +39,7 @@ export function Capabilities() {
       className="surface-light scroll-mt-4"
     >
       <div className="mx-auto grid w-full max-w-wide gap-y-10 px-gutter py-section lg:grid-cols-12 lg:gap-x-8">
-        <div className="lg:col-span-4">
+        <div className="lg:col-span-4" data-reveal>
           <h2 id="capabilities-title" className="font-display text-heading">
             Planned capabilities
           </h2>
@@ -51,6 +53,8 @@ export function Capabilities() {
           {CAPABILITIES.map((capability, index) => (
             <li
               key={capability.name}
+              data-reveal
+              style={{ "--i": index } as CSSProperties}
               className="grid grid-cols-[2.5rem_1fr] gap-x-4 border-b border-paper-line py-6 sm:grid-cols-[3rem_1fr_auto] sm:gap-x-6 sm:py-8"
             >
               <span

@@ -17,7 +17,7 @@ export function Hero() {
   return (
     <section aria-labelledby="hero-title" className="hero relative isolate">
       <div className="mx-auto grid w-full max-w-wide items-center gap-y-5 px-gutter pt-4 pb-20 lg:min-h-[calc(100svh-5rem)] lg:grid-cols-12 lg:gap-x-8 lg:py-12">
-        <div className="relative z-10 lg:order-1 lg:col-span-5">
+        <div className="hero-copy relative z-10 lg:order-1 lg:col-span-5">
           <h1 id="hero-title" className="font-display text-hero">
             {HEADLINE.map((word, index) => (
               <Fragment key={word}>

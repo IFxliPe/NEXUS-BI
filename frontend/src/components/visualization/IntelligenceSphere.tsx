@@ -16,9 +16,16 @@ const TAU = Math.PI * 2;
 const ROTATION_PERIOD_S = 120; // one full turn around the vertical axis
 const NOD_AMPLITUDE = 0.05; // radians the sphere tilts up and down
 const NOD_PERIOD_S = 45;
-const POINTER_YAW = 0.14; // radians of turn the pointer can add (about 8 degrees)
-const POINTER_PITCH = 0.09;
-const POINTER_FOLLOW_MS = 450; // how smoothly the sphere follows the pointer
+const POINTER_YAW = 0.55; // radians of turn the pointer can add (about 31 degrees)
+const POINTER_PITCH = 0.32;
+const POINTER_FOLLOW_MS = 380; // how smoothly the sphere follows the pointer
+const HOVER_ZOOM = 0.45; // camera moves this much closer while the pointer is over the sphere
+const PRESS_ZOOM = 0.45; // and this much more while it is pressed
+const ZOOM_FOLLOW_MS = 260;
+const DRAG_SPEED = 0.0075; // radians of turn per dragged pixel
+const DRAG_FRICTION_MS = 700; // how long a flick keeps spinning
+const SCROLL_YAW = 1.6; // extra radians of turn over one screen of scrolling
+const SCROLL_ZOOM = 0.7; // camera moves this much closer over one screen of scrolling
 
 // ---- Adaptive quality: if frames are slow, draw an even share of the particles.
 // If even the lightest step is too slow, the sphere stops and stays static:
@@ -84,7 +91,8 @@ type IntelligenceSphereProps = {
  * - The loop runs only while the sphere is on screen, the tab is visible, and
  *   the user has not asked for reduced motion.
  * - With reduced motion it shows the approved static sphere and nothing moves.
- * - On a desktop with a mouse it leans very slightly toward the pointer.
+ * - The pointer turns it, hovering zooms in, dragging spins it with inertia, and
+ *   scrolling the page turns and zooms it.
  * - If WebGL loses its context and it does not come back, it falls back to
  *   Canvas 2D. If frames are slow, it draws fewer particles, and in the worst
  *   case it stops on the static sphere.
@@ -122,6 +130,18 @@ export function IntelligenceSphere({ className = "", label }: IntelligenceSphere
     let targetY = 0;
     let pointerX = 0;
     let pointerY = 0;
+
+    // Drag to turn. The sphere keeps spinning after a flick, then slows down.
+    let dragging = false;
+    let dragYaw = 0;
+    let dragPitch = 0;
+    let spin = 0; // radians per second left over from the last drag
+    let lastDragX = 0;
+    let lastDragY = 0;
+    let lastDragTime = 0;
+    let over = false;
+    let zoom = 0; // eased 0..1, hover and press
+    let scrollEase = 0;
 
     let fractionStep = 0;
     let framesSinceChange = 0;
@@ -218,11 +238,19 @@ export function IntelligenceSphere({ className = "", label }: IntelligenceSphere
 
     function drawAnimated(time: number) {
       if (!surface) return;
-      view.yaw = DEFAULT_SPHERE_VIEW.yaw + (TAU * time) / ROTATION_PERIOD_S + POINTER_YAW * pointerX;
+      view.yaw =
+        DEFAULT_SPHERE_VIEW.yaw +
+        (TAU * time) / ROTATION_PERIOD_S +
+        POINTER_YAW * pointerX +
+        dragYaw +
+        SCROLL_YAW * scrollEase;
       view.pitch =
         DEFAULT_SPHERE_VIEW.pitch +
         NOD_AMPLITUDE * Math.sin((TAU * time) / NOD_PERIOD_S) -
-        POINTER_PITCH * pointerY;
+        POINTER_PITCH * pointerY +
+        dragPitch;
+      view.cameraDistance =
+        DEFAULT_SPHERE_VIEW.cameraDistance - HOVER_ZOOM * zoom - SCROLL_ZOOM * scrollEase;
       surface.render({ view, time, animated: true, fraction: FRACTION_STEPS[fractionStep] });
     }
 
@@ -239,6 +267,18 @@ export function IntelligenceSphere({ className = "", label }: IntelligenceSphere
       const follow = 1 - Math.exp(-elapsed / POINTER_FOLLOW_MS);
       pointerX += (targetX - pointerX) * follow;
       pointerY += (targetY - pointerY) * follow;
+
+      // Hover and press zoom, scroll progress, and the spin left by a flick.
+      const zoomTarget = dragging ? 1 + PRESS_ZOOM / HOVER_ZOOM : over ? 1 : 0;
+      zoom += (zoomTarget - zoom) * (1 - Math.exp(-elapsed / ZOOM_FOLLOW_MS));
+      const scrollTarget = Math.min(Math.max(window.scrollY / window.innerHeight, 0), 1);
+      scrollEase += (scrollTarget - scrollEase) * (1 - Math.exp(-elapsed / 220));
+      if (!dragging && Math.abs(spin) > 0.0005) {
+        dragYaw += spin * (Math.min(elapsed, 50) / 1000);
+        spin *= Math.exp(-elapsed / DRAG_FRICTION_MS);
+      }
+      // The pitch from dragging eases back so the sphere never stays upside down.
+      if (!dragging) dragPitch *= Math.exp(-elapsed / 1800);
 
       if (layout() && surface) {
         // A lost WebGL context: wait for the browser to restore it, then give up.
@@ -337,6 +377,50 @@ export function IntelligenceSphere({ className = "", label }: IntelligenceSphere
       }
     }
 
+    function onDragStart(event: PointerEvent) {
+      if (reduceQuery.matches || (event.pointerType === "mouse" && event.button !== 0)) return;
+      dragging = true;
+      spin = 0;
+      lastDragX = event.clientX;
+      lastDragY = event.clientY;
+      lastDragTime = event.timeStamp;
+      host.setPointerCapture(event.pointerId);
+    }
+
+    function onDragMove(event: PointerEvent) {
+      if (!dragging) return;
+      const dx = event.clientX - lastDragX;
+      const dy = event.clientY - lastDragY;
+      const dt = Math.max(event.timeStamp - lastDragTime, 1) / 1000;
+      dragYaw += dx * DRAG_SPEED;
+      dragPitch = Math.max(-0.9, Math.min(0.9, dragPitch + dy * DRAG_SPEED));
+      spin = Math.max(-6, Math.min(6, (dx * DRAG_SPEED) / dt));
+      lastDragX = event.clientX;
+      lastDragY = event.clientY;
+      lastDragTime = event.timeStamp;
+    }
+
+    function onDragEnd(event: PointerEvent) {
+      if (!dragging) return;
+      dragging = false;
+      // A pause before release means no flick.
+      if (event.timeStamp - lastDragTime > 90) spin = 0;
+    }
+
+    function onEnter(event: PointerEvent) {
+      if (event.pointerType === "mouse") over = true;
+    }
+    function onLeave() {
+      over = false;
+    }
+
+    host.addEventListener("pointerdown", onDragStart);
+    host.addEventListener("pointermove", onDragMove);
+    host.addEventListener("pointerup", onDragEnd);
+    host.addEventListener("pointercancel", onDragEnd);
+    host.addEventListener("pointerenter", onEnter);
+    host.addEventListener("pointerleave", onLeave);
+
     function onMotionPreferenceChange() {
       syncPointer();
       // Reduced motion: Canvas 2D, one still image. Otherwise WebGL2 if usable.
@@ -385,6 +469,12 @@ export function IntelligenceSphere({ className = "", label }: IntelligenceSphere
       reduceQuery.removeEventListener("change", onMotionPreferenceChange);
       pointerQuery.removeEventListener("change", onMotionPreferenceChange);
       if (listeningToPointer) window.removeEventListener("pointermove", onPointerMove);
+      host.removeEventListener("pointerdown", onDragStart);
+      host.removeEventListener("pointermove", onDragMove);
+      host.removeEventListener("pointerup", onDragEnd);
+      host.removeEventListener("pointercancel", onDragEnd);
+      host.removeEventListener("pointerenter", onEnter);
+      host.removeEventListener("pointerleave", onLeave);
       if (surface) {
         surface.canvas.remove();
         surface.dispose();
@@ -400,7 +490,7 @@ export function IntelligenceSphere({ className = "", label }: IntelligenceSphere
   return (
     <div
       ref={wrapperRef}
-      className={`relative aspect-square w-full ${className}`}
+      className={`relative aspect-square w-full cursor-grab touch-pan-y active:cursor-grabbing ${className}`}
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}

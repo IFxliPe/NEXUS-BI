@@ -386,7 +386,37 @@
     stroke-width: 1.5;
   }
 
+  /* Scroll motion. `--scroll` (0 to 1) is set by ScrollMotion. Content is hidden
+     only once JavaScript has added `motion-ready`, so it never stays invisible. */
+  .hero-copy {
+    transform: translateY(calc(var(--scroll, 0) * -90px));
+    opacity: calc(1 - var(--scroll, 0) * 0.9);
+  }
+
+  .hero-stage {
+    transform: translateY(calc(var(--scroll, 0) * 60px));
+  }
+
+  .motion-ready [data-reveal] {
+    opacity: 0;
+    transform: translateY(40px);
+    transition:
+      opacity 700ms var(--ease-out-strong),
+      transform 800ms var(--ease-out-strong);
+    transition-delay: calc(var(--i, 0) * 90ms);
+  }
+
+  .motion-ready [data-reveal].is-visible {
+    opacity: 1;
+    transform: none;
+  }
+
   @media (prefers-reduced-motion: reduce) {
+    .hero-copy,
+    .hero-stage {
+      transform: none;
+      opacity: 1;
+    }
     .hero-rise,
     .hero-fade,
     .planned-cards > li {

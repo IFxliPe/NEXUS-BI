@@ -56,3 +56,19 @@ Typography: keep the current sans; add one serif italic for accent words (video 
 - When: after Milestone 5 (dashboard), when real data exists to drive the acts. Not in M2-M4.
 - Dependencies: GSAP ScrollTrigger + Lenis approved (install only when this work starts).
 - Scope of the first pass: not decided. Decide when the work starts.
+
+## 5. More inspiration (2026-12-04)
+
+Two Pinterest pins reviewed (frames captured locally, not committed):
+
+- Coffee site (pin 911838255825483675): a coffee bean is the protagonist; on scroll it
+  splits, turns to liquid, pours through a dripper and ends as latte art. Each section is
+  a full screen with a large serif headline; the object switches sides between sections.
+- Honey site (pin 621637554862912079): a 3D bee flies from section to section as the page
+  scrolls; strong depth and parallax.
+
+Takeaway for NEXUS BI: one protagonist (the sphere) that travels and transforms through
+every section, not interactivity confined to the hero. Confirms section 2.
+
+Interim pass done before M2: stronger pointer lean, hover and press zoom, drag to spin
+with inertia, scroll-linked turn and zoom, hero parallax, scroll reveal of capabilities.
