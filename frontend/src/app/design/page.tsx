@@ -81,12 +81,12 @@ export default function DesignFoundation() {
           <h1 id="foundation-title" className="font-display text-display">
             Design foundation
           </h1>
-          <p className="mt-6 max-w-measure text-bone-soft">
+          <p className="mt-6 max-w-measure text-fg-soft">
             A reference page for colours, type, spacing and focus. It is not
             part of the landing page.
           </p>
           <div className="flow-ramp mt-12" role="presentation" />
-          <p className="mt-3 text-small text-bone-mute">
+          <p className="mt-3 text-small text-fg-mute">
             From raw data (warm grey and sand) to refined data (cobalt and ice).
           </p>
         </section>
@@ -100,7 +100,7 @@ export default function DesignFoundation() {
             Typography
           </h2>
           <div className="mt-10 border-t border-line pt-8">
-            <p className="text-small text-bone-mute">
+            <p className="text-small text-fg-mute">
               Anybody, width axis from 62 to 125. Raw, Structured, Decided.
             </p>
             <p className="font-display mt-4 flex flex-wrap items-baseline gap-x-8 text-heading">
@@ -111,7 +111,7 @@ export default function DesignFoundation() {
           </div>
           <div className="mt-10 grid gap-10 border-t border-line pt-8 md:grid-cols-2">
             <div>
-              <p className="text-small text-bone-mute">
+              <p className="text-small text-fg-mute">
                 Anybody weights 600, 700 and 800
               </p>
               <p className="font-display mt-3 text-2xl">
@@ -121,14 +121,14 @@ export default function DesignFoundation() {
               </p>
             </div>
             <div>
-              <p className="text-small text-bone-mute">
+              <p className="text-small text-fg-mute">
                 Geist weights 400 and 500, for body text and interface
               </p>
               <p className="mt-3">
                 <span className="font-normal">Regular body text. </span>
                 <span className="font-medium">Medium for emphasis.</span>
               </p>
-              <p className="mt-2 text-small text-bone-soft">
+              <p className="mt-2 text-small text-fg-soft">
                 Small text for notes and secondary information.
               </p>
             </div>
@@ -143,7 +143,7 @@ export default function DesignFoundation() {
           <h2 id="colour-title" className="font-display text-heading">
             Colour
           </h2>
-          <p className="mt-6 max-w-measure text-bone-soft">
+          <p className="mt-6 max-w-measure text-fg-soft">
             Warm and muted means raw data. Cool and luminous means data with
             meaning. Contrast ratios are calculated with the WCAG formula.
           </p>
@@ -159,10 +159,10 @@ export default function DesignFoundation() {
                   style={{ backgroundColor: swatch.hex }}
                 />
                 <span className="font-medium">{swatch.name}</span>
-                <span className="col-start-2 text-small text-bone-soft tabular-nums md:col-start-auto">
+                <span className="col-start-2 text-small text-fg-soft tabular-nums md:col-start-auto">
                   {swatch.hex}
                 </span>
-                <span className="col-start-2 text-small text-bone-mute md:col-start-auto">
+                <span className="col-start-2 text-small text-fg-mute md:col-start-auto">
                   {swatch.role}
                 </span>
               </li>
@@ -178,7 +178,7 @@ export default function DesignFoundation() {
           <h2 id="accent-title" className="font-display text-heading">
             Sphere accents
           </h2>
-          <p className="mt-6 max-w-measure text-bone-soft">
+          <p className="mt-6 max-w-measure text-fg-soft">
             Two restrained accents for the particle sphere. Violet joins cobalt
             and gold. Gold is the warm rim light. They are for graphics, never
             for text.
@@ -195,16 +195,16 @@ export default function DesignFoundation() {
                   style={{ backgroundColor: swatch.hex }}
                 />
                 <span className="font-medium">{swatch.name}</span>
-                <span className="col-start-2 text-small text-bone-soft tabular-nums md:col-start-auto">
+                <span className="col-start-2 text-small text-fg-soft tabular-nums md:col-start-auto">
                   {swatch.hex}
                 </span>
-                <span className="col-start-2 text-small text-bone-mute md:col-start-auto">
+                <span className="col-start-2 text-small text-fg-mute md:col-start-auto">
                   {swatch.role}
                 </span>
               </li>
             ))}
           </ul>
-          <p className="mt-10 text-small text-bone-mute">
+          <p className="mt-10 text-small text-fg-mute">
             Target share of each colour in the sphere
           </p>
           <div
@@ -219,7 +219,7 @@ export default function DesignFoundation() {
               />
             ))}
           </div>
-          <p className="mt-3 max-w-measure text-small text-bone-soft">
+          <p className="mt-3 max-w-measure text-small text-fg-soft">
             Ice 38, cobalt 27, violet 14, bone 13, gold 8 (percent). A design
             target, not a measurement.
           </p>
@@ -233,7 +233,7 @@ export default function DesignFoundation() {
           <h2 id="sphere-title" className="font-display text-heading">
             Intelligence sphere
           </h2>
-          <p className="mt-6 max-w-measure text-bone-soft">
+          <p className="mt-6 max-w-measure text-fg-soft">
             Static preview of the real rendering component, drawn on a canvas.
             No rotation, movement or interaction yet. It is not part of the
             landing page.
@@ -242,7 +242,7 @@ export default function DesignFoundation() {
           <div className="mx-auto mt-12 w-full max-w-[46rem]">
             <IntelligenceSphere label="Large preview of the static particle sphere" />
           </div>
-          <p className="mx-auto mt-3 max-w-[46rem] text-small text-bone-mute">
+          <p className="mx-auto mt-3 max-w-[46rem] text-small text-fg-mute">
             Large desktop size. Lit from the upper left (warm) and the lower
             right (cool). The far side is dimmer and smaller, and a sparse halo
             surrounds the sphere.
@@ -251,22 +251,22 @@ export default function DesignFoundation() {
           <div className="mt-16 flex flex-wrap items-start gap-x-12 gap-y-10 border-t border-line pt-10">
             <div className="w-80 max-w-full">
               <IntelligenceSphere label="Phone-width preview of the static particle sphere" />
-              <p className="mt-3 text-small text-bone-mute">
+              <p className="mt-3 text-small text-fg-mute">
                 Phone width (320 px), fewer particles
               </p>
             </div>
             <div className="w-44 max-w-full">
               <IntelligenceSphere label="Small preview of the static particle sphere" />
-              <p className="mt-3 text-small text-bone-mute">Small (176 px)</p>
+              <p className="mt-3 text-small text-fg-mute">Small (176 px)</p>
             </div>
           </div>
 
           <div className="mt-16 grid gap-12 border-t border-line pt-10 md:grid-cols-2">
             <div>
-              <p className="text-small text-bone-mute">
+              <p className="text-small text-fg-mute">
                 Particles by size of the sphere
               </p>
-              <ul className="mt-4 text-bone-soft">
+              <ul className="mt-4 text-fg-soft">
                 <li className="flex justify-between border-b border-line py-2">
                   <span>560 px and wider</span>
                   <span className="tabular-nums">
@@ -286,10 +286,10 @@ export default function DesignFoundation() {
                   </span>
                 </li>
               </ul>
-              <p className="mt-6 text-small text-bone-mute">
+              <p className="mt-6 text-small text-fg-mute">
                 Layers at the largest size
               </p>
-              <ul className="mt-4 text-bone-soft">
+              <ul className="mt-4 text-fg-soft">
                 <li className="flex justify-between border-b border-line py-2">
                   <span>Surface shell</span>
                   <span className="tabular-nums">
@@ -317,10 +317,10 @@ export default function DesignFoundation() {
               </ul>
             </div>
             <div>
-              <p className="text-small text-bone-mute">
+              <p className="text-small text-fg-mute">
                 Colour share: target and measured in the particle data
               </p>
-              <ul className="mt-4 text-bone-soft">
+              <ul className="mt-4 text-fg-soft">
                 {SPHERE_PALETTE.map((tone, index) => {
                   const [r, g, b] = tone.rgb;
                   const measured = (sphereStats.tones[index] / sphereStats.sphereCount) * 100;
@@ -335,7 +335,7 @@ export default function DesignFoundation() {
                         style={{ backgroundColor: `rgb(${r} ${g} ${b})` }}
                       />
                       <span className="flex-1 capitalize">{tone.name}</span>
-                      <span className="tabular-nums text-bone-mute">
+                      <span className="tabular-nums text-fg-mute">
                         target {Math.round(TONE_SHARE[index] * 100)}%
                       </span>
                       <span className="w-24 text-right tabular-nums">
@@ -345,7 +345,7 @@ export default function DesignFoundation() {
                   );
                 })}
               </ul>
-              <p className="mt-4 max-w-measure text-small text-bone-mute">
+              <p className="mt-4 max-w-measure text-small text-fg-mute">
                 Shares are counted, not hoped for: each colour is given to an
                 exact number of particles, placed in groups.
               </p>
@@ -364,7 +364,7 @@ export default function DesignFoundation() {
           </h2>
           <div className="mt-10 grid gap-10 border-t border-line pt-8 md:grid-cols-2">
             <div>
-              <p className="text-small text-bone-mute">Primary action and quiet link</p>
+              <p className="text-small text-fg-mute">Primary action and quiet link</p>
               <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-2">
                 <a href="#main" className="btn-primary">
                   Primary action
@@ -373,20 +373,20 @@ export default function DesignFoundation() {
                   Secondary link
                 </a>
               </div>
-              <p className="mt-4 max-w-measure text-small text-bone-soft">
+              <p className="mt-4 max-w-measure text-small text-fg-soft">
                 Press Tab to see the keyboard focus ring: ice blue, 2 px, with a
                 3 px gap. It appears on every focusable element.
               </p>
             </div>
             <div>
-              <p className="text-small text-bone-mute">Planned status</p>
+              <p className="text-small text-fg-mute">Planned status</p>
               <p className="mt-4 flex flex-wrap items-center gap-3">
                 <span className="badge-planned">Planned</span>
-                <span className="text-bone-soft">
+                <span className="text-fg-soft">
                   Designed, but not built yet.
                 </span>
               </p>
-              <p className="mt-4 max-w-measure text-small text-bone-soft">
+              <p className="mt-4 max-w-measure text-small text-fg-soft">
                 Every capability that does not exist yet will carry this
                 indicator.
               </p>
@@ -481,14 +481,14 @@ export default function DesignFoundation() {
           <h2 id="space-title" className="font-display text-heading">
             Space
           </h2>
-          <p className="mt-6 max-w-measure text-bone-soft">
+          <p className="mt-6 max-w-measure text-fg-soft">
             A 4 px base scale. Text columns stop at 38 rem, wide layouts at 80
             rem.
           </p>
           <ul className="mt-10 border-t border-line pt-6">
             {spacingScale.map((px) => (
               <li key={px} className="flex items-center gap-4 py-1.5">
-                <span className="w-10 text-right text-small text-bone-mute tabular-nums">
+                <span className="w-10 text-right text-small text-fg-mute tabular-nums">
                   {px}
                 </span>
                 <span

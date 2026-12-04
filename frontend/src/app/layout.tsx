@@ -1,21 +1,23 @@
 import type { Metadata } from "next";
-import { Anybody, Geist } from "next/font/google";
+import { Big_Shoulders, Inter_Tight } from "next/font/google";
+import { BOOT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
-// Display font. `axes: ["wdth"]` adds the width axis (50–150) to the default
-// weight axis. Only the "normal" style and the "latin" subset are loaded.
-const anybody = Anybody({
-  variable: "--font-anybody",
+// Interface and body font. Variable weight axis, normal style, latin only.
+const interTight = Inter_Tight({
+  variable: "--font-inter-tight",
   subsets: ["latin"],
-  axes: ["wdth"],
   display: "swap",
 });
 
-// Body and interface font. Variable weight axis only, normal style only.
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Only for the word NEXUS on the landing. The optical-size axis lets the
+// browser pick the Display cut at large sizes. `block` avoids measuring the
+// mask with a fallback font.
+const bigShoulders = Big_Shoulders({
+  variable: "--font-big-shoulders",
   subsets: ["latin"],
-  display: "swap",
+  axes: ["opsz"],
+  display: "block",
 });
 
 export const metadata: Metadata = {
@@ -28,8 +30,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${anybody.variable} ${geistSans.variable} h-full antialiased`}
+      data-theme="dark"
+      suppressHydrationWarning
+      className={`${interTight.variable} ${bigShoulders.variable} h-full antialiased`}
     >
+      <head>
+        {/* Sets data-theme and lang before the first paint (no flash). */}
+        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col">
         <a href="#main" className="skip-link">
           Skip to content

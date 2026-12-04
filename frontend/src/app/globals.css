@@ -6,19 +6,77 @@
    and --ease-* variable below into utilities (bg-ink, text-heading,
    px-gutter, max-w-measure, ease-out-strong, ...).
    ------------------------------------------------------------------ */
+/* ------------------------------------------------------------------
+   Theme colours. <html data-theme> is set before paint by BOOT_SCRIPT
+   (src/lib/theme.ts). Components use the Tailwind tokens mapped in
+   `@theme inline` below (bg-page, text-fg, text-fg-soft, border-line, ...),
+   so every page follows the theme without per-component dark: variants.
+   ------------------------------------------------------------------ */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d0c11;
+  --fg: #ffffff;
+  --fg-soft: #b9b8c4;
+  --fg-mute: #8e8e9a;
+  --line: rgb(255 255 255 / 0.14);
+  --surface: #16151c;
+  --grid: rgb(255 255 255 / 0.045);
+  --accent: #9ff0ec;
+  --warn: #e6b85c;
+  --primary: #4d19b1;
+  --primary-2: #6f5adc;
+  --primary-grad: linear-gradient(135deg, var(--primary), var(--primary-2));
+  /* One glass recipe for every glass surface. */
+  --glass-bg: rgb(255 255 255 / 0.08);
+  --glass-line: rgb(255 255 255 / 0.22);
+  --glass-fg: #ffffff;
+  --glass-hi: inset 0 1px 0 rgb(255 255 255 / 0.28);
+  --glass-shadow: 0 24px 60px rgb(0 0 0 / 0.28);
+  --glass-blur: 16px;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f2f8;
+  --fg: #15141c;
+  --fg-soft: #4b4a58;
+  --fg-mute: #6c6b7a;
+  --line: rgb(21 20 28 / 0.12);
+  --surface: #ffffff;
+  --grid: rgb(21 20 28 / 0.05);
+  --accent: #16968c;
+  --warn: #8a5a00;
+  --glass-bg: rgb(255 255 255 / 0.58);
+  --glass-line: rgb(255 255 255 / 0.95);
+  --glass-fg: #15141c;
+  --glass-hi: inset 0 1px 0 #ffffff;
+  --glass-shadow: 0 24px 60px rgb(60 40 140 / 0.14);
+}
+
+@theme inline {
+  --color-page: var(--bg);
+  --color-fg: var(--fg);
+  --color-fg-soft: var(--fg-soft);
+  --color-fg-mute: var(--fg-mute);
+  --color-line: var(--line);
+  --color-surface: var(--surface);
+  --color-accent: var(--accent);
+  --color-warn: var(--warn);
+  --color-primary: var(--primary);
+  --color-primary-2: var(--primary-2);
+}
+
+/* ------------------------------------------------------------------
+   Remaining design tokens. Tailwind 4 turns every --text-*, --spacing-*,
+   --container-* and --ease-* variable into utilities.
+   ------------------------------------------------------------------ */
 @theme {
-  /* Colour: graphite surfaces, bone text, raw (warm) vs refined (cool) data */
-  --color-ink: #0b0d12;
-  --color-surface: #11141b;
-  --color-line: #232834;
-  --color-bone: #ece8df;
-  --color-bone-soft: #b9b7ae;
-  --color-bone-mute: #8e8d86;
+  /* Legacy palette, used only by the old landing and /design page.
+     Removed in Task 6 of the Sky + Layers plan together with those files. */
   --color-sand: #c9b38a;
   --color-warm-grey: #6f6b63;
   --color-cobalt: #2f5bff;
-  --color-ice: #9fe8ff;
-
   /* Light sections ("paper"). Ink and its two softer tones are the text
      colours; cobalt-deep replaces cobalt and ice for links and focus there,
      because both fail contrast on paper. Ratios are in /design. */
@@ -75,23 +133,20 @@
 
 /* Font families come from next/font (variables set on <html> in layout.tsx). */
 @theme inline {
-  --font-display: var(--font-anybody), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+  --font-nexus: var(--font-big-shoulders), "Arial Narrow", sans-serif;
 }
 
 @layer base {
-  :root {
-    color-scheme: dark;
-  }
-
   html {
-    background-color: var(--color-ink);
+    background-color: var(--color-page);
   }
 
   body {
-    background-color: var(--color-ink);
-    color: var(--color-bone);
-    font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+    background-color: var(--color-page);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
   }
@@ -108,17 +163,58 @@
 
   /* One visible focus style for every keyboard-focusable element. */
   :focus-visible {
-    outline: 2px solid var(--color-ice);
+    outline: 2px solid var(--color-accent);
     outline-offset: 3px;
   }
 
   ::selection {
-    background-color: var(--color-ice);
-    color: var(--color-ink);
+    background-color: var(--color-accent);
+    color: var(--color-page);
   }
 }
 
 @layer components {
+  /* One glass recipe: fill, hairline, inner highlight, blur. */
+  .glass {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-line);
+    color: var(--glass-fg);
+    box-shadow: var(--glass-hi), var(--glass-shadow);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  }
+
+  /* Round icon button (header controls). */
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 40px;
+    min-width: 40px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      transform 200ms var(--ease-out-strong),
+      background-color 200ms var(--ease-out-strong);
+  }
+
+  .icon-btn:hover {
+    transform: translateY(-1px);
+  }
+
+  .icon-btn:active {
+    transform: translateY(0) scale(0.96);
+  }
+
+  .icon-btn svg {
+    width: 17px;
+    height: 17px;
+  }
+
   /* Primary action: bone fill, graphite text, ice on hover. */
   .btn-primary {
     display: inline-flex;
@@ -127,8 +223,8 @@
     min-height: 2.75rem;
     padding: 0 1.5rem;
     border-radius: 2px;
-    background-color: var(--color-bone);
-    color: var(--color-ink);
+    background-color: var(--color-fg);
+    color: var(--color-page);
     font-weight: 500;
     text-decoration: none;
     transition:
@@ -145,9 +241,9 @@
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
-    color: var(--color-bone-soft);
+    color: var(--color-fg-soft);
     text-decoration: underline;
-    text-decoration-color: var(--color-bone-mute);
+    text-decoration-color: var(--color-fg-mute);
     text-decoration-thickness: 1px;
     text-underline-offset: 0.3em;
     transition:
@@ -158,12 +254,12 @@
   /* Hover only on devices that really hover (touch screens fire false hovers). */
   @media (hover: hover) and (pointer: fine) {
     .btn-primary:hover {
-      background-color: var(--color-ice);
+      background-color: var(--color-accent);
     }
 
     .link-quiet:hover {
-      color: var(--color-ice);
-      text-decoration-color: var(--color-ice);
+      color: var(--color-accent);
+      text-decoration-color: var(--color-accent);
     }
   }
 
@@ -172,9 +268,9 @@
     display: inline-flex;
     align-items: center;
     padding: 0.125rem 0.625rem;
-    border: 1px dashed var(--color-bone-mute);
+    border: 1px dashed var(--color-fg-mute);
     border-radius: 2px;
-    color: var(--color-bone-soft);
+    color: var(--color-fg-soft);
     font-size: 0.8125rem;
     line-height: 1.4;
     white-space: nowrap;
@@ -188,7 +284,7 @@
       var(--color-warm-grey),
       var(--color-sand) 35%,
       var(--color-cobalt) 70%,
-      var(--color-ice)
+      var(--color-accent)
     );
   }
 
@@ -200,8 +296,8 @@
     z-index: 50;
     padding: 0.625rem 1rem;
     border-radius: 2px;
-    background-color: var(--color-bone);
-    color: var(--color-ink);
+    background-color: var(--color-fg);
+    color: var(--color-page);
     font-weight: 500;
     transform: translateY(-200%);
   }
@@ -215,7 +311,7 @@
      components above keep working: only their colours are overridden. */
   .surface-light {
     background-color: var(--color-paper);
-    color: var(--color-ink);
+    color: var(--color-page);
   }
 
   /* Ice blue is invisible on paper (1.1:1), so focus uses deep cobalt (6.3:1). */
@@ -229,7 +325,7 @@
   }
 
   .surface-light .btn-primary {
-    background-color: var(--color-ink);
+    background-color: var(--color-page);
     color: var(--color-paper);
   }
 
@@ -366,7 +462,7 @@
   /* Dashed outline drawings inside the cards: "designed, not built yet". */
   .planned-schematic {
     fill: none;
-    stroke: var(--color-bone-mute);
+    stroke: var(--color-fg-mute);
     stroke-width: 1;
     stroke-dasharray: 3 3;
     vector-effect: non-scaling-stroke;
@@ -378,11 +474,11 @@
   }
 
   .planned-schematic .schematic-head {
-    stroke: var(--color-bone-soft);
+    stroke: var(--color-fg-soft);
   }
 
   .planned-schematic .schematic-accent {
-    stroke: var(--color-ice);
+    stroke: var(--color-accent);
     stroke-width: 1.5;
   }
 
@@ -446,5 +542,18 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Theme switch: one cross-fade of the whole page (View Transitions API). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.45s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
   }
 }

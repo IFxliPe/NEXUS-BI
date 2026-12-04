@@ -77,8 +77,8 @@ export function PlannedCards() {
     <ul aria-label="Planned product areas" className="planned-cards">
       {CARDS.map((card) => (
         <li key={card.title} className={`glass-card ${card.place}`}>
-          <p className="text-small font-medium text-bone">{card.title}</p>
-          <p className="mt-1 text-small text-bone-soft">{card.description}</p>
+          <p className="text-small font-medium text-fg">{card.title}</p>
+          <p className="mt-1 text-small text-fg-soft">{card.description}</p>
           <div className="mt-3 flex items-end justify-between gap-4">
             <SchematicDrawing kind={card.schematic} />
             <span className="badge-planned">Planned</span>

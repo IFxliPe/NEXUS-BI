@@ -55,7 +55,7 @@ export function TrendChart({ months }: { months: GroupMetrics[] }) {
 
   if (months.length < 2) {
     return (
-      <p className="text-small text-bone-mute">
+      <p className="text-small text-fg-mute">
         A trend needs at least two months of data. This selection covers{" "}
         {months.length === 1 ? `only ${formatMonth(months[0].key)}` : "no month"}.
       </p>
@@ -110,22 +110,22 @@ export function TrendChart({ months }: { months: GroupMetrics[] }) {
             {ticks.map((tick) => (
               <g key={tick}>
                 <line x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} className="stroke-line" strokeWidth={1} />
-                <text x={PAD.left - 8} y={y(tick)} dy="0.32em" textAnchor="end" className="fill-bone-mute text-[11px] tabular-nums">
+                <text x={PAD.left - 8} y={y(tick)} dy="0.32em" textAnchor="end" className="fill-fg-mute text-[11px] tabular-nums">
                   {compact(tick)}
                 </text>
               </g>
             ))}
             {keys.map((key, i) =>
               i % labelEvery === 0 ? (
-                <text key={key} x={x(i)} y={HEIGHT - 8} textAnchor="middle" className="fill-bone-mute text-[11px]">
+                <text key={key} x={x(i)} y={HEIGHT - 8} textAnchor="middle" className="fill-fg-mute text-[11px]">
                   {formatMonth(key)}
                 </text>
               ) : null,
             )}
             {active !== null && (
-              <line x1={x(active)} x2={x(active)} y1={PAD.top} y2={PAD.top + plotH} className="stroke-bone-mute" strokeWidth={1} strokeDasharray="3 3" />
+              <line x1={x(active)} x2={x(active)} y1={PAD.top} y2={PAD.top + plotH} className="stroke-fg-mute" strokeWidth={1} strokeDasharray="3 3" />
             )}
-            <path d={path} fill="none" className="stroke-ice" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+            <path d={path} fill="none" className="stroke-accent" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
             {slots.map((slot, i) =>
               slot ? (
                 <circle
@@ -133,7 +133,7 @@ export function TrendChart({ months }: { months: GroupMetrics[] }) {
                   cx={x(i)}
                   cy={y(toPlotNumber(slot.revenue))}
                   r={active === i ? 5 : keys.length <= 24 || (!slots[i - 1] && !slots[i + 1]) ? 3.5 : 0}
-                  className="fill-ice stroke-surface"
+                  className="fill-accent stroke-surface"
                   strokeWidth={2}
                 />
               ) : null,
@@ -142,7 +142,7 @@ export function TrendChart({ months }: { months: GroupMetrics[] }) {
         )}
         {active !== null && (
           <div
-            className="pointer-events-none absolute z-10 w-56 border border-line bg-ink px-3 py-2 text-small tabular-nums shadow-lg"
+            className="pointer-events-none absolute z-10 w-56 border border-line bg-page px-3 py-2 text-small tabular-nums shadow-lg"
             style={{
               // Beside the point, on the side away from it, so the line stays visible.
               left:
@@ -150,24 +150,24 @@ export function TrendChart({ months }: { months: GroupMetrics[] }) {
               top: PAD.top,
             }}
           >
-            <p className="font-medium text-bone">{formatMonth(keys[active])}</p>
+            <p className="font-medium text-fg">{formatMonth(keys[active])}</p>
             {current ? (
-              <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 text-bone-soft">
+              <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 text-fg-soft">
                 <dt>Revenue</dt>
-                <dd className="text-right text-bone">{formatMoney(current.revenue)}</dd>
+                <dd className="text-right text-fg">{formatMoney(current.revenue)}</dd>
                 <dt>Gross profit</dt>
                 <dd className="text-right">{formatMoney(current.gross_profit)}</dd>
                 <dt>Margin</dt>
                 <dd className="text-right">{formatPercent(current.gross_margin)}</dd>
               </dl>
             ) : (
-              <p className="mt-1 text-bone-mute">No rows in this month.</p>
+              <p className="mt-1 text-fg-mute">No rows in this month.</p>
             )}
           </div>
         )}
       </div>
       {missing > 0 && (
-        <p className="mt-2 text-small text-bone-mute">
+        <p className="mt-2 text-small text-fg-mute">
           {missing} {missing === 1 ? "month has" : "months have"} no rows. The line breaks there
           instead of showing zero.
         </p>

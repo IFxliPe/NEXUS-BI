@@ -4,9 +4,9 @@ import { formatCount, formatMoney, formatPercent } from "@/lib/format";
 function Kpi({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="border border-line bg-surface px-4 py-4">
-      <dt className="text-small text-bone-mute">{label}</dt>
+      <dt className="text-small text-fg-mute">{label}</dt>
       <dd className="mt-2 font-display text-2xl font-semibold tabular-nums sm:text-3xl">{value}</dd>
-      {note && <dd className="mt-1 text-small text-bone-mute">{note}</dd>}
+      {note && <dd className="mt-1 text-small text-fg-mute">{note}</dd>}
     </div>
   );
 }

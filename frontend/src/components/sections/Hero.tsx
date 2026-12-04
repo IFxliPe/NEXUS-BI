@@ -31,7 +31,7 @@ export function Hero() {
           </h1>
 
           <p
-            className="hero-rise mt-6 max-w-measure text-bone-soft lg:mt-8"
+            className="hero-rise mt-6 max-w-measure text-fg-soft lg:mt-8"
             style={step(5)}
           >
             Bring scattered business data into focus. Understand performance,

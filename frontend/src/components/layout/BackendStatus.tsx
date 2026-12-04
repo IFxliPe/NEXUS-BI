@@ -37,13 +37,13 @@ export function BackendStatus() {
 
   const dot =
     state.kind === "online"
-      ? "bg-ice"
+      ? "bg-accent"
       : state.kind === "offline"
-        ? "bg-gold"
-        : "bg-bone-mute";
+        ? "bg-warn"
+        : "bg-fg-mute";
 
   return (
-    <p className="flex items-center gap-2 text-small text-bone-mute" role="status" aria-live="polite">
+    <p className="flex items-center gap-2 text-small text-fg-mute" role="status" aria-live="polite">
       <span aria-hidden="true" className={`inline-block size-2 rounded-full ${dot}`} />
       {state.kind === "checking" && <span>API: checking…</span>}
       {state.kind === "online" && (

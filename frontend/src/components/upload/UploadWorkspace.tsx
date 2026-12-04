@@ -78,10 +78,10 @@ export function UploadWorkspace() {
           pick(event.dataTransfer.files);
         }}
         className={`flex flex-col items-center gap-4 border border-dashed px-6 py-12 text-center transition-colors ${
-          dragging ? "border-ice bg-surface" : "border-line"
+          dragging ? "border-accent bg-surface" : "border-line"
         }`}
       >
-        <p className="text-bone-soft">Drop a CSV file here, or</p>
+        <p className="text-fg-soft">Drop a CSV file here, or</p>
         <label htmlFor={inputId} className="btn-primary cursor-pointer">
           Choose a CSV file
         </label>
@@ -97,7 +97,7 @@ export function UploadWorkspace() {
             event.target.value = "";
           }}
         />
-        <p className="text-small text-bone-mute">
+        <p className="text-small text-fg-mute">
           CSV only, up to 5 MB and 50,000 rows. UTF-8 is preferred. The file is checked and
           not stored.
         </p>
@@ -108,12 +108,12 @@ export function UploadWorkspace() {
 
       <div aria-live="polite" className="mt-6 min-h-6">
         {state.kind === "checking" && (
-          <p className="text-bone-soft">Checking {state.file.name}…</p>
+          <p className="text-fg-soft">Checking {state.file.name}…</p>
         )}
         {state.kind === "error" && (
-          <div role="alert" className="border border-gold/60 px-4 py-3">
-            <p className="font-medium text-gold">{state.file.name} was not accepted</p>
-            <p className="mt-1 text-bone-soft">{state.message}</p>
+          <div role="alert" className="border border-warn/60 px-4 py-3">
+            <p className="font-medium text-warn">{state.file.name} was not accepted</p>
+            <p className="mt-1 text-fg-soft">{state.message}</p>
           </div>
         )}
       </div>
@@ -124,7 +124,7 @@ export function UploadWorkspace() {
             <h2 id="mapping-title" className="text-xl font-semibold">
               Column mapping
             </h2>
-            <p className="mt-2 text-small text-bone-mute">
+            <p className="mt-2 text-small text-fg-mute">
               {report.mapping_source === "detected"
                 ? "Detected from the column names. Change any field and check again."
                 : "Your mapping. Change any field and check again."}
@@ -142,7 +142,7 @@ export function UploadWorkspace() {
                   const missing = field.required && !draft[field.name];
                   return (
                     <div key={field.name}>
-                      <label htmlFor={selectId} className="block text-small text-bone-soft">
+                      <label htmlFor={selectId} className="block text-small text-fg-soft">
                         {field.label}
                         {field.required ? " (required)" : " (optional)"}
                       </label>
@@ -153,8 +153,8 @@ export function UploadWorkspace() {
                           setDraft({ ...draft, [field.name]: event.target.value || null })
                         }
                         aria-invalid={missing}
-                        className={`mt-1 min-h-11 w-full border bg-surface px-3 text-bone ${
-                          missing ? "border-gold" : "border-line"
+                        className={`mt-1 min-h-11 w-full border bg-surface px-3 text-fg ${
+                          missing ? "border-warn" : "border-line"
                         }`}
                       >
                         <option value="">Not mapped</option>
@@ -182,14 +182,14 @@ export function UploadWorkspace() {
               Dashboard
             </h2>
             {!canAnalyze ? (
-              <p className="mt-2 text-small text-bone-mute">
+              <p className="mt-2 text-small text-fg-mute">
                 The dashboard needs every required field mapped and at least one valid row.
               </p>
             ) : showDashboard && !mappingChanged ? (
               <Dashboard file={state.file} mapping={report.mapping} />
             ) : (
               <>
-                <p className="mt-2 text-small text-bone-mute">
+                <p className="mt-2 text-small text-fg-mute">
                   {mappingChanged
                     ? "Check the file again with the new mapping before building the dashboard."
                     : report.status === "has_errors"

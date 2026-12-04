@@ -98,16 +98,16 @@ export function Dashboard({ file, mapping }: { file: File; mapping: ColumnMappin
     return (
       <div aria-live="polite" className="mt-6">
         {error ? (
-          <div role="alert" className="border border-gold/60 px-4 py-3">
-            <p className="font-medium text-gold">The dashboard could not be built</p>
-            <p className="mt-1 text-bone-soft">{error}</p>
+          <div role="alert" className="border border-warn/60 px-4 py-3">
+            <p className="font-medium text-warn">The dashboard could not be built</p>
+            <p className="mt-1 text-fg-soft">{error}</p>
             <button type="button" className="btn-primary mt-4" onClick={() => setApplied({ ...applied })}>
               Try again
             </button>
           </div>
         ) : (
           <div className="space-y-3" aria-busy="true">
-            <p className="text-bone-soft">Calculating figures for {file.name}…</p>
+            <p className="text-fg-soft">Calculating figures for {file.name}…</p>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {Array.from({ length: 4 }, (_, i) => (
                 <div key={i} className="h-24 animate-pulse border border-line bg-surface motion-reduce:animate-none" />
@@ -137,7 +137,7 @@ export function Dashboard({ file, mapping }: { file: File; mapping: ColumnMappin
           Filters
         </h3>
         <div className="mt-4 flex flex-wrap items-end gap-4">
-          <label className="block text-small text-bone-soft">
+          <label className="block text-small text-fg-soft">
             From
             <input
               type="date"
@@ -145,10 +145,10 @@ export function Dashboard({ file, mapping }: { file: File; mapping: ColumnMappin
               min={period?.first_date}
               max={period?.last_date}
               onChange={(e) => setDraft({ ...draft, date_from: e.target.value || null })}
-              className="mt-1 block min-h-11 border border-line bg-surface px-3 text-bone [color-scheme:dark]"
+              className="mt-1 block min-h-11 border border-line bg-surface px-3 text-fg [color-scheme:dark]"
             />
           </label>
-          <label className="block text-small text-bone-soft">
+          <label className="block text-small text-fg-soft">
             To
             <input
               type="date"
@@ -157,20 +157,20 @@ export function Dashboard({ file, mapping }: { file: File; mapping: ColumnMappin
               max={period?.last_date}
               onChange={(e) => setDraft({ ...draft, date_to: e.target.value || null })}
               aria-invalid={rangeInvalid}
-              className={`mt-1 block min-h-11 border bg-surface px-3 text-bone [color-scheme:dark] ${
-                rangeInvalid ? "border-gold" : "border-line"
+              className={`mt-1 block min-h-11 border bg-surface px-3 text-fg [color-scheme:dark] ${
+                rangeInvalid ? "border-warn" : "border-line"
               }`}
             />
           </label>
         </div>
         {rangeInvalid && (
-          <p className="mt-2 text-small text-gold">The start date is after the end date.</p>
+          <p className="mt-2 text-small text-warn">The start date is after the end date.</p>
         )}
         {base && base.categories.length > 0 && (
           <fieldset className="mt-5">
-            <legend className="text-small text-bone-soft">
+            <legend className="text-small text-fg-soft">
               Categories{" "}
-              <span className="text-bone-mute">
+              <span className="text-fg-mute">
                 ({draft.categories.length === 0 ? "all" : `${draft.categories.length} selected`})
               </span>
             </legend>
@@ -180,8 +180,8 @@ export function Dashboard({ file, mapping }: { file: File; mapping: ColumnMappin
                 return (
                   <label
                     key={category}
-                    className={`inline-flex min-h-11 cursor-pointer items-center gap-2 border px-3 text-small transition-colors has-[:focus-visible]:ring-1 has-[:focus-visible]:ring-ice ${
-                      on ? "border-ice text-bone" : "border-line text-bone-soft"
+                    className={`inline-flex min-h-11 cursor-pointer items-center gap-2 border px-3 text-small transition-colors has-[:focus-visible]:ring-1 has-[:focus-visible]:ring-accent ${
+                      on ? "border-accent text-fg" : "border-line text-fg-soft"
                     }`}
                   >
                     <input
@@ -220,11 +220,11 @@ export function Dashboard({ file, mapping }: { file: File; mapping: ColumnMappin
       </form>
 
       <div aria-live="polite">
-        {loading && <p className="text-small text-bone-soft">Recalculating…</p>}
+        {loading && <p className="text-small text-fg-soft">Recalculating…</p>}
         {error && (
-          <div role="alert" className="border border-gold/60 px-4 py-3">
-            <p className="font-medium text-gold">These filters could not be applied</p>
-            <p className="mt-1 text-bone-soft">
+          <div role="alert" className="border border-warn/60 px-4 py-3">
+            <p className="font-medium text-warn">These filters could not be applied</p>
+            <p className="mt-1 text-fg-soft">
               {error} The figures below are from the previous selection.
             </p>
           </div>
@@ -232,7 +232,7 @@ export function Dashboard({ file, mapping }: { file: File; mapping: ColumnMappin
       </div>
 
       <div className={`space-y-8 transition-opacity ${loading ? "opacity-50" : ""}`}>
-        <div className="text-small text-bone-mute">
+        <div className="text-small text-fg-mute">
           <p>
             Using {formatCount(data.rows.used)} of {formatCount(data.rows.valid)} valid rows
             {data.rows.excluded > 0 &&
@@ -247,7 +247,7 @@ export function Dashboard({ file, mapping }: { file: File; mapping: ColumnMappin
         </div>
 
         {data.notices.length > 0 && (
-          <ul className="list-disc space-y-1 pl-5 text-small text-bone-soft">
+          <ul className="list-disc space-y-1 pl-5 text-small text-fg-soft">
             {data.notices.map((notice) => (
               <li key={notice}>{notice}</li>
             ))}
@@ -257,7 +257,7 @@ export function Dashboard({ file, mapping }: { file: File; mapping: ColumnMappin
         {empty ? (
           <div className="border border-line px-4 py-8 text-center">
             <p className="font-medium">No rows match these filters</p>
-            <p className="mt-1 text-small text-bone-mute">
+            <p className="mt-1 text-small text-fg-mute">
               Widen the date range or select other categories. No chart is drawn without data.
             </p>
           </div>

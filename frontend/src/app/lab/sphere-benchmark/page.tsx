@@ -55,7 +55,7 @@ export default function SphereBenchmarkPage() {
   return (
     <main className="mx-auto w-full max-w-wide flex-1 px-gutter py-12">
       <h1 className="font-display text-heading">Sphere renderer benchmark</h1>
-      <p className="mt-4 max-w-measure text-bone-soft">
+      <p className="mt-4 max-w-measure text-fg-soft">
         Experiment page. It compares the Canvas 2D and WebGL2 versions of the
         Intelligence Sphere. It is not part of the site. See the comment at the
         top of this file for the URL parameters.
@@ -63,7 +63,7 @@ export default function SphereBenchmarkPage() {
       <div ref={stageRef} className="mt-8" />
       <pre
         ref={outputRef}
-        className="mt-8 overflow-x-auto text-small text-bone-mute"
+        className="mt-8 overflow-x-auto text-small text-fg-mute"
         aria-live="polite"
       />
     </main>

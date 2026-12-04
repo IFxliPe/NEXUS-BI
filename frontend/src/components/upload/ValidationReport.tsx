@@ -1,9 +1,9 @@
 import type { DatasetValidationResponse } from "@/lib/api/types";
 
 const STATUS_TEXT: Record<DatasetValidationResponse["status"], { label: string; tone: string }> = {
-  valid: { label: "Valid: every row passed the checks", tone: "text-ice" },
-  has_errors: { label: "Some rows have errors", tone: "text-gold" },
-  needs_mapping: { label: "Map the required fields to continue", tone: "text-gold" },
+  valid: { label: "Valid: every row passed the checks", tone: "text-accent" },
+  has_errors: { label: "Some rows have errors", tone: "text-warn" },
+  needs_mapping: { label: "Map the required fields to continue", tone: "text-warn" },
 };
 
 const DELIMITER_NAME = { ",": "comma", ";": "semicolon", "\t": "tab" } as const;
@@ -17,7 +17,7 @@ function formatBytes(bytes: number): string {
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="border border-line px-4 py-3">
-      <dt className="text-small text-bone-mute">{label}</dt>
+      <dt className="text-small text-fg-mute">{label}</dt>
       <dd className="mt-1 font-display text-2xl font-semibold tabular-nums">{value}</dd>
     </div>
   );
@@ -39,7 +39,7 @@ export function ValidationReport({ report }: { report: DatasetValidationResponse
         <p className={`mt-2 font-medium ${status.tone}`} role="status">
           {status.label}
         </p>
-        <p className="mt-1 text-small text-bone-mute">
+        <p className="mt-1 text-small text-fg-mute">
           {file.name} · {formatBytes(file.size_bytes)} · {file.encoding.toUpperCase()} ·{" "}
           {DELIMITER_NAME[file.delimiter]}-separated
         </p>
@@ -50,12 +50,12 @@ export function ValidationReport({ report }: { report: DatasetValidationResponse
           <Stat label="Warnings" value={fmt(quality.warning_count)} />
         </dl>
         {quality.valid_rows === null && (
-          <p className="mt-3 text-small text-bone-mute">
+          <p className="mt-3 text-small text-fg-mute">
             Row counts appear once all required fields are mapped.
           </p>
         )}
         {report.notices.length > 0 && (
-          <ul className="mt-6 list-disc space-y-1 pl-5 text-small text-bone-soft">
+          <ul className="mt-6 list-disc space-y-1 pl-5 text-small text-fg-soft">
             {report.notices.map((notice) => (
               <li key={notice}>{notice}</li>
             ))}
@@ -68,7 +68,7 @@ export function ValidationReport({ report }: { report: DatasetValidationResponse
           <h2 id="issues-title" className="text-xl font-semibold">
             Issues
           </h2>
-          <p className="mt-2 text-small text-bone-mute">
+          <p className="mt-2 text-small text-fg-mute">
             {quality.error_count.toLocaleString("en-US")} error(s) and{" "}
             {quality.warning_count.toLocaleString("en-US")} warning(s).
             {report.issues_truncated && ` Showing the first ${report.issues.length}.`} Rows are
@@ -77,14 +77,14 @@ export function ValidationReport({ report }: { report: DatasetValidationResponse
           <ul className="mt-4 max-h-96 divide-y divide-line overflow-y-auto border border-line text-small">
             {report.issues.map((issue, index) => (
               <li key={index} className="flex flex-wrap gap-x-3 gap-y-1 px-4 py-2">
-                <span className={issue.severity === "error" ? "text-gold" : "text-bone-mute"}>
+                <span className={issue.severity === "error" ? "text-warn" : "text-fg-mute"}>
                   {issue.severity === "error" ? "Error" : "Warning"}
                 </span>
-                <span className="tabular-nums text-bone-mute">
+                <span className="tabular-nums text-fg-mute">
                   Row {issue.row} (line {issue.line})
                   {issue.column !== null && ` · ${issue.column}`}
                 </span>
-                <span className="min-w-0 break-words text-bone">{issue.message}</span>
+                <span className="min-w-0 break-words text-fg">{issue.message}</span>
               </li>
             ))}
           </ul>
@@ -95,12 +95,12 @@ export function ValidationReport({ report }: { report: DatasetValidationResponse
         <h2 id="preview-title" className="text-xl font-semibold">
           Preview
         </h2>
-        <p className="mt-2 text-small text-bone-mute">
+        <p className="mt-2 text-small text-fg-mute">
           First {report.preview.length} of {fmt(quality.total_rows)} rows, exactly as in the file.
         </p>
         <div className="mt-4 overflow-x-auto border border-line" tabIndex={0} aria-label="Data preview, scrollable">
           <table className="w-full text-left text-small">
-            <thead className="bg-surface text-bone-soft">
+            <thead className="bg-surface text-fg-soft">
               <tr>
                 {report.columns.map((column) => (
                   <th key={column} scope="col" className="whitespace-nowrap px-3 py-2 font-medium">
@@ -130,7 +130,7 @@ export function ValidationReport({ report }: { report: DatasetValidationResponse
         </h2>
         <div className="mt-4 overflow-x-auto border border-line" tabIndex={0} aria-label="Column quality, scrollable">
           <table className="w-full text-left text-small">
-            <thead className="bg-surface text-bone-soft">
+            <thead className="bg-surface text-fg-soft">
               <tr>
                 {["Column", "Mapped to", "Looks like", "Filled", "Empty", "Distinct"].map((h) => (
                   <th key={h} scope="col" className="whitespace-nowrap px-3 py-2 font-medium">
@@ -143,19 +143,19 @@ export function ValidationReport({ report }: { report: DatasetValidationResponse
               {quality.columns.map((col) => (
                 <tr key={col.name}>
                   <td className="px-3 py-1.5">{col.name}</td>
-                  <td className="px-3 py-1.5 text-bone-soft">
+                  <td className="px-3 py-1.5 text-fg-soft">
                     {col.mapped_field ? fieldLabel.get(col.mapped_field) : "—"}
                   </td>
-                  <td className="px-3 py-1.5 text-bone-soft">{col.inferred_type}</td>
+                  <td className="px-3 py-1.5 text-fg-soft">{col.inferred_type}</td>
                   <td className="px-3 py-1.5">{fmt(col.non_empty)}</td>
-                  <td className={`px-3 py-1.5 ${col.missing > 0 ? "text-gold" : ""}`}>{fmt(col.missing)}</td>
+                  <td className={`px-3 py-1.5 ${col.missing > 0 ? "text-warn" : ""}`}>{fmt(col.missing)}</td>
                   <td className="px-3 py-1.5">{fmt(col.distinct)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-small text-bone-mute">
+        <p className="mt-3 text-small text-fg-mute">
           {fmt(quality.duplicate_rows)} exact duplicate row(s)
           {quality.distinct_order_ids !== null &&
             ` · ${fmt(quality.distinct_order_ids)} distinct order IDs (an order can span several rows)`}

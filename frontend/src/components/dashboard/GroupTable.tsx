@@ -19,7 +19,7 @@ export function GroupTable({
       <div className="mt-3 overflow-x-auto">
         <table className="w-full min-w-[36rem] text-left text-small tabular-nums">
           <caption className="sr-only">{caption}</caption>
-          <thead className="text-bone-mute">
+          <thead className="text-fg-mute">
             <tr className="border-b border-line">
               <th scope="col" className="py-2 pr-4 font-normal">{keyLabel}</th>
               <th scope="col" className="py-2 pr-4 text-right font-normal">Revenue</th>
@@ -32,7 +32,7 @@ export function GroupTable({
           <tbody>
             {groups.map((group) => (
               <tr key={group.key} className="border-b border-line/60">
-                <th scope="row" className="py-2 pr-4 font-normal text-bone">{formatKey(group.key)}</th>
+                <th scope="row" className="py-2 pr-4 font-normal text-fg">{formatKey(group.key)}</th>
                 <td className="py-2 pr-4 text-right">{formatMoney(group.revenue)}</td>
                 <td className="py-2 pr-4 text-right">{formatMoney(group.cost)}</td>
                 <td className="py-2 pr-4 text-right">{formatMoney(group.gross_profit)}</td>
