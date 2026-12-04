@@ -82,6 +82,11 @@
   transform: scale(1.3);
 }
 
+/* Hidden until the engine has drawn the NEXUS cover (needs the real font). */
+.landing:not([data-static]) .ld-photo {
+  visibility: hidden;
+}
+
 .ld-photo img {
   object-fit: cover;
 }
