@@ -4,15 +4,14 @@
 
 NEXUS BI is a web application for exploring business data. The goal: upload a CSV file, validate it, calculate KPIs with deterministic code, and explore them in an interactive dashboard.
 
-> **Status: early development.** The business features are not implemented yet. What exists is the design foundation, the home page with a visual identity element (the Intelligence Sphere) and a minimal backend. See [Implemented and planned](#implemented-and-planned).
+> **Status: early development.** The business features are not implemented yet. What exists is the landing page, CSV upload and validation, the metrics engine with an interactive dashboard, and the backend API. See [Implemented and planned](#implemented-and-planned).
 
 ## Implemented and planned
 
 | | State |
 |---|---|
-| Design system (tokens, typography, dark and paper surfaces) | Implemented. Reference page: `/design` |
-| Intelligence Sphere with its orbital time ring (WebGL2 with Canvas 2D fallback, reduced-motion support) | Implemented. Visible on `/` and `/design` |
-| Home page (hero, three Planned interface cards, planned capabilities section) | Implemented |
+| Landing page "Sky + Layers" (`/`: four scroll-driven acts, NEXUS cut-out zoom, example AI prompt labelled synthetic; static sections with reduced motion) | Implemented |
+| Light and dark themes (no flash on load) and four languages (es, en, fr, de) in the shared header | Implemented |
 | Backend health endpoint `GET /api/v1/health` | Implemented |
 | Backend settings from environment, narrow CORS, consistent error format | Implemented |
 | Frontend to backend connection (live API status in the footer) | Implemented |
@@ -21,7 +20,8 @@ NEXUS BI is a web application for exploring business data. The goal: upload a CS
 | Interactive dashboard on `/upload` (KPI cards, monthly trend, category and region breakdowns, date and category filters, table views) | Implemented |
 | Insights, report export | Planned |
 | Backend API tests (`pytest`) | Implemented |
-| Frontend tests and CI | Planned |
+| Frontend unit tests (Vitest: motion math, NEXUS mask geometry, scroll frame, theme, i18n) | Implemented |
+| CI | Planned |
 
 Roadmap: [NEXUS_BI_ROADMAP.md](NEXUS_BI_ROADMAP.md). Architecture: [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -44,7 +44,7 @@ npm.cmd install
 npm.cmd run dev
 ```
 
-Open `http://localhost:3000` and `http://localhost:3000/design`. The footer shows the live backend status.
+Open `http://localhost:3000` (landing) and `http://localhost:3000/upload` (upload and dashboard). The footer of `/upload` shows the live backend status.
 
 Optional: copy `frontend/.env.example` to `frontend/.env.local` to point at another backend URL.
 
@@ -65,6 +65,8 @@ Settings come from `NEXUS_*` environment variables or `backend/.env` (see `backe
 
 ```powershell
 cd frontend
+npm.cmd test
+npx.cmd tsc --noEmit
 npm.cmd run lint
 npm.cmd run build
 
@@ -72,12 +74,13 @@ cd ..\backend
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-Frontend tests are Planned.
+Frontend tests cover pure modules only (no component or browser tests yet).
 
 ## Documentation
 
 - [NEXUS_BI_MASTER.md](NEXUS_BI_MASTER.md): product and technical specification.
-- [docs/reviews/WEBGL2_PERFORMANCE_EVALUATION.md](docs/reviews/WEBGL2_PERFORMANCE_EVALUATION.md): measured comparison of the two sphere renderers and the migration outcome.
+- [docs/superpowers/specs/2026-12-04-landing-sky-layers-design.md](docs/superpowers/specs/2026-12-04-landing-sky-layers-design.md): landing design.
+- [docs/reviews/WEBGL2_PERFORMANCE_EVALUATION.md](docs/reviews/WEBGL2_PERFORMANCE_EVALUATION.md): history of the former Intelligence Sphere (removed with the landing redesign).
 
 ## Data policy
 

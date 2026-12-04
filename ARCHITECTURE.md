@@ -20,10 +20,10 @@ backend/    FastAPI, Pydantic (Python 3.15 virtual environment in backend/.venv)
 
 | Part | State |
 |---|---|
-| Frontend | Home page (hero with the Intelligence Sphere, its time ring and three Planned cards; planned capabilities section), `/design` reference page. |
+| Frontend | Landing page `/` (scroll-driven, four acts), `/upload` (validation and dashboard). Light and dark themes, four languages. |
 | Backend | One endpoint: `GET /api/v1/health`. Settings from environment, narrow CORS, consistent error format, `pytest` tests. |
 | Database | **Planned.** None is needed yet. |
-| Automated tests | Backend: `pytest` (settings, health, CORS, errors). Frontend: **Planned.** |
+| Automated tests | Backend: `pytest`. Frontend: Vitest for pure modules (`npm.cmd test`). |
 | CI | **Planned.** |
 
 ## Frontend structure
@@ -31,61 +31,48 @@ backend/    FastAPI, Pydantic (Python 3.15 virtual environment in backend/.venv)
 ```text
 frontend/src/
 ├── app/
-│   ├── layout.tsx          fonts (Anybody, Geist), metadata, skip link
-│   ├── globals.css         design tokens and base styles (Tailwind 4 @theme)
-│   ├── page.tsx            home page: hero and planned capabilities
-│   ├── design/page.tsx     reference page: colours, type, spacing, spheres
-│   └── lab/                development-only tools (404 in production builds)
-└── components/
-    ├── layout/             SiteHeader, SiteFooter (server), BackendStatus (client)
-    ├── sections/           Hero, PlannedCards, Capabilities (server components)
-    └── visualization/      the Intelligence Sphere (see below)
-frontend/src/lib/api/
-├── types.ts                API contract types (mirror backend schemas) + runtime checks
-└── client.ts               fetch wrapper: base URL, timeout, error format -> ApiError
+│   ├── layout.tsx          fonts (Inter Tight, Big Shoulders), metadata, skip link, BOOT_SCRIPT
+│   ├── globals.css         theme tokens, header, glass recipe (Tailwind 4 @theme)
+│   ├── page.tsx            home page: <Landing />
+│   └── upload/page.tsx     CSV upload, validation report, dashboard
+├── components/
+│   ├── landing/            the landing (see below)
+│   ├── layout/             SiteHeader, LanguageMenu, ThemeToggle, SiteFooter, BackendStatus
+│   ├── upload/             UploadWorkspace, ValidationReport
+│   └── dashboard/          Dashboard, KpiGrid, TrendChart, BarList, GroupTable
+└── lib/
+    ├── api/                typed backend client (types mirror backend schemas)
+    ├── i18n/               dictionaries es/en/fr/de, locale rules, useLocale
+    ├── theme.ts            theme rules + BOOT_SCRIPT (sets data-theme and lang before paint)
+    ├── useTheme.ts         theme hook (useSyncExternalStore on <html data-theme>)
+    ├── motion.ts           clamp, range, easing, lerp
+    └── format.ts           string-only decimal formatting
 ```
 
-Server components are the default. Only code that needs the browser is a client component: today, `IntelligenceSphere`, `ScrollMotion` and `BackendStatus`.
+Server components are the default. Client components: the landing, the header controls, the upload workspace and dashboard, `BackendStatus`.
 
-## Design system
+## Themes and languages
 
-Tokens live in `globals.css` and become Tailwind utilities.
+`<html data-theme>` (`dark` or `light`) and `<html lang>` are set by an inline script (`BOOT_SCRIPT`) before the first paint: a valid stored choice wins, otherwise the system preference (`prefers-color-scheme`, `navigator.languages`), otherwise dark and English. React reads both attributes with `useSyncExternalStore`, so there is no flash and no context provider. Colours are CSS variables in `globals.css` mapped to Tailwind tokens (`bg-page`, `text-fg`, `border-line`, ...). French text uses a narrow no-break space (U+202F) before `? ! :` and `%`; a unit test checks it.
 
-- Dark surfaces: `ink` (page), `surface`, `line`. Text: `bone`, `bone-soft`, `bone-mute`.
-- Light sections ("paper"): `paper`, `paper-raised`, `paper-line`, text `ink`, `ink-soft`, `ink-mute`. Add the class `surface-light` to a section; buttons, links and focus colours switch automatically.
-- Accents: `sand`, `warm-grey`, `cobalt`, `cobalt-deep` (links on paper), `ice`, `violet`, `gold`. Violet and gold are for graphics only, never text.
-- Contrast ratios are calculated (WCAG formula) and listed on `/design`.
+## Landing page
 
-## The Intelligence Sphere
+`src/components/landing/`
 
-`src/components/visualization/`
-
-| File | Responsibility |
+| File | Role |
 |---|---|
-| `sphere-engine.ts` | Pure logic, no DOM. Creates the particles (deterministic, seeded), including the orbital time ring, projects them to 2D with perspective and lighting, and defines the motion (breathing, a brighter band, drifting particles, the ring's own turn, thinning). Exports the lighting and motion constants. |
-| `sphere-surface.ts` | The `SphereSurface` interface and `createSphereSurface()`: tries WebGL2, falls back to Canvas 2D. |
-| `sphere-webgl.ts` | WebGL2 renderer. The vertex shader repeats the engine's projection and lighting on the GPU. |
-| `sphere-canvas.ts` | Canvas 2D renderer (CPU projection, batched drawing). Fallback, and the still image for reduced motion. |
-| `IntelligenceSphere.tsx` | The React component. One `requestAnimationFrame` loop, no React state per frame. |
+| `Landing.tsx` | Client entry. Static layout when the visitor prefers reduced motion; otherwise starts the scroll engine. |
+| `LandingStage.tsx` | Markup of the four acts (`act-nexus`, `act-ask`, `act-layers`, `act-start`) and `StageRefs`, the elements the engine moves. |
+| `frame.ts` | Pure `computeFrame(p, view, pointer, zoomNeed)`: every layer's opacity, transform and flags for scroll progress `p`. Unit tested. |
+| `useScrollEngine.ts` | One `requestAnimationFrame` loop that runs only when scroll, pointer, size or theme changed. Writes only transform, opacity, visibility and pointer-events. Draws the NEXUS cover on a canvas, loads the slabs video near act 3 and pauses it when hidden. |
+| `nexus-mask.ts` | Pure geometry: deepest point of the X glyph (distance transform) and the zoom needed for that stroke to cover the screen. Unit tested. |
+| `AskDemo.tsx` | The example AI prompt: types the question, then shows a synthetic answer card. Resets when the act leaves. |
+| `assets.ts` | Cloud photos (Unsplash licence, `public/landing/`) and the slabs video URLs. |
+| `landing.css` | Resting states, mobile layout (max-width 820px) and the static (reduced-motion) layout. |
 
-Behaviour of the component:
+The page is 540vh tall; the stage is fixed and `contain: strict`. Keyboard focus on a control inside a hidden act scrolls to that act; nav links (`#act-*`) scroll to where their act is fully shown.
 
-- Renderer: WebGL2 unless reduced motion is on or WebGL2 is unavailable.
-- Runs only while on screen and with the tab visible. Pointer influence only for a real mouse.
-- Reduced motion: Canvas 2D, one still image, no loop; switches live if the preference changes.
-- If WebGL loses its context and it does not return within 3 seconds, it switches to Canvas 2D.
-- If frames are slow, it draws an even share of the particles; in the worst case it stops on the still image.
-- Particle count by size: 16,000 (560 px and wider), 8,000 (400 to 559 px), 3,500 (smaller), plus the time ring: 1,500, 1,000 and 700.
-
-The orbital time ring is a fourth particle layer (`LAYER_RING`) in the same data, so both renderers draw it through their normal path. It lies in the sphere's equatorial plane, so the view's tilt shows its near half in front of the sphere and its far half behind. Depth is drawn, not computed by a depth buffer: far-half particles are dimmed where they fall inside the sphere's disc. It is an open arc with 60 graduation marks (every fifth one longer and gold), brightest at its leading "now" mark. It turns with the sphere plus one extra turn every 240 seconds, and stands still with reduced motion. Its particles come from a separate random seed, so adding it did not change the approved sphere.
-
-Why a hybrid: measured on one machine, Canvas 2D reached 8 to 29 fps with the approved density and WebGL2 held the display refresh rate. Evidence and method: `docs/reviews/WEBGL2_PERFORMANCE_EVALUATION.md`.
-
-Known constraint: the shader formulas and `projectSphere()` must change together. The pixel comparison in the review document is the check; an automated test is planned (Milestone 9).
-
-## Home page
-
-`Hero` (server component) places the text and the stage. The stage holds `IntelligenceSphere` (decorative, hidden from screen readers) and `PlannedCards`. From 1024 px wide: text on the left, the stage on the right with three cards placed around the sphere. Below that: the stage first, one card in the page flow under the sphere, then the text. The cards are a dark translucent surface without a blur (a blur over an animated canvas costs every frame); their text contrast is calculated for the worst case of a white particle behind them. `Capabilities` is a light section with the five planned capabilities, the target of the call to action.
+**Dev only:** the slabs video and its poster are third-party (motionsites.ai CDN). They must be replaced with our own video before production (Milestone 10). The URLs live only in `assets.ts`.
 
 ## Backend
 
@@ -123,5 +110,4 @@ The frontend calls the backend directly from the browser at `NEXT_PUBLIC_API_BAS
 | Decision | Where |
 |---|---|
 | Modular monolith, no microservices | `NEXUS_BI_MASTER.md` |
-| Hybrid visual direction (dark and paper sections), Intelligence Sphere as identity element | `NEXUS_BI_ROADMAP.md`, `/design` |
-| Canvas 2D first, then WebGL2 with Canvas 2D fallback, no Three.js | `docs/reviews/WEBGL2_PERFORMANCE_EVALUATION.md` |
+| Landing "Sky + Layers" replaces the sphere hero; no GSAP or Lenis, one rAF loop | `docs/superpowers/specs/2026-12-04-landing-sky-layers-design.md` |

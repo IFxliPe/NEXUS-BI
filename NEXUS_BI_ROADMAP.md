@@ -16,18 +16,14 @@ Status words used below:
 | Backend | **Partial (Milestone 2 done).** `GET /api/v1/health`, settings from `NEXUS_*` env vars validated at startup, narrow CORS, one error format, `.env.example`. No upload, validation or calculation yet. | `backend/app/`, 18 `pytest` tests pass |
 | Frontend foundation | **Done.** Next.js 16, React 19, TypeScript (strict), Tailwind 4. Design tokens, Anybody and Geist fonts, light and dark surfaces. | `npm run lint` and `npm run build` pass |
 | Frontend to backend connection | **Done (Milestone 2).** Typed client in `frontend/src/lib/api/`; the footer shows the live health answer, or offline with Retry. | Browser verified: online, offline, and a non-allowed origin blocked by CORS |
-| Home page `/` | **Done (Milestone 1).** Hero with the sphere, time ring and three Planned cards; light planned capabilities section. The first hero is deleted. | Browser verified at 1440, 768 and 390 px |
-| Design reference `/design` | **Done.** Colours with calculated contrast ratios, type, spacing, light section, and three live Intelligence Spheres. | Browser verified |
-| Intelligence Sphere | **Done.** Static sphere, slow rotation and breathing, pointer influence on desktop, pause when hidden or off screen, reduced motion. **Hybrid renderer: WebGL2 first, Canvas 2D fallback.** | `docs/reviews/WEBGL2_PERFORMANCE_EVALUATION.md`, section 12 |
-| Orbital time ring | **Done.** Fourth particle layer, drawn by both renderers. | `docs/reviews/milestone-1/MILESTONE_1_REVIEW.md` |
-| Floating interface cards | **Done.** Three cards, each marked Planned, no business figures. | Same |
-| Automated tests | **Partial.** Backend `pytest` (settings, health contract, CORS, error format). No frontend tests. | `backend/tests/` |
+| Home page `/` | **Done (landing redesign, 2026-12-04).** "Sky + Layers": four scroll-driven acts, light/dark themes, four languages, static layout with reduced motion. Replaces the sphere hero, `/design` and `/lab`. | Browser verified at 390, 1440, 1887 and 2560 px, both themes, four languages |
+| Automated tests | **Partial.** Backend `pytest` (81). Frontend Vitest for pure modules (32). No component or browser tests. | `backend/tests/`, `frontend/src/**/*.test.ts` |
 | Continuous integration | **Planned.** | No `.github/workflows` |
 | Git | Milestone 1 is pushed to `origin/main` (2026-11-30). Milestone 2 is pushed (2026-12-04). Each push needs the owner's authorisation. | `git status` |
 
 Known technical debt:
 
-- Shader formulas and CPU formulas of the sphere are kept in step by hand (no automatic check).
+- The landing's slabs video is third-party and dev-only: replace before Milestone 10.
 - No `.env.example`, no backend settings module.
 
 ## Milestones
@@ -114,7 +110,7 @@ Evaluate PostgreSQL where persistence is justified; authentication and authorisa
 
 ### Milestone 9 — Quality Assurance
 
-Unit, integration, end-to-end, accessibility, responsive, performance and security testing. Includes an automated browser test that compares the WebGL2 and Canvas 2D sphere renderings, and GitHub Actions running lint, type checks and tests.
+Unit, integration, end-to-end, accessibility, responsive, performance and security testing. Includes automated browser checks of the landing (act boundaries, reduced motion, themes), and GitHub Actions running lint, type checks and tests.
 
 ### Milestone 10 — Production Readiness
 

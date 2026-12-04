@@ -51,32 +51,32 @@ export function BarList({
               onMouseEnter={() => setActive(group.key)}
               onFocus={() => setActive(group.key)}
               onBlur={() => setActive(null)}
-              className={`grid grid-cols-[minmax(0,7rem)_1fr_auto] items-center gap-3 py-1 outline-none sm:grid-cols-[minmax(0,10rem)_1fr_auto] focus-visible:ring-1 focus-visible:ring-ice ${
+              className={`grid grid-cols-[minmax(0,7rem)_1fr_auto] items-center gap-3 py-1 outline-none sm:grid-cols-[minmax(0,10rem)_1fr_auto] focus-visible:ring-1 focus-visible:ring-accent ${
                 active === group.key ? "bg-surface" : ""
               }`}
             >
-              <span className="truncate text-small text-bone-soft" title={group.key}>
+              <span className="truncate text-small text-fg-soft" title={group.key}>
                 {group.key}
               </span>
               <span className="relative h-3" aria-hidden="true">
                 {min < 0 && (
-                  <span className="absolute inset-y-[-4px] w-px bg-bone-mute" style={{ left: `${zero}%` }} />
+                  <span className="absolute inset-y-[-4px] w-px bg-fg-mute" style={{ left: `${zero}%` }} />
                 )}
                 {value !== null && width > 0 && (
                   <span
-                    className={`absolute inset-y-0 ${negative ? "rounded-l bg-gold" : "rounded-r bg-ice"}`}
+                    className={`absolute inset-y-0 ${negative ? "rounded-l bg-warn" : "rounded-r bg-accent"}`}
                     style={{ left: `${left}%`, width: `max(${width}%, 2px)` }}
                   />
                 )}
               </span>
-              <span className="text-right text-small tabular-nums text-bone">
-                {value === null ? <span className="text-bone-mute">No revenue</span> : display(group, metric)}
+              <span className="text-right text-small tabular-nums text-fg">
+                {value === null ? <span className="text-fg-mute">No revenue</span> : display(group, metric)}
               </span>
             </li>
           );
         })}
       </ul>
-      <p className="mt-3 min-h-5 text-small text-bone-mute tabular-nums">
+      <p className="mt-3 min-h-5 text-small text-fg-mute tabular-nums">
         {detail
           ? `${detail.key}: revenue ${formatMoney(detail.revenue)} · gross profit ${formatMoney(
               detail.gross_profit,
@@ -84,7 +84,7 @@ export function BarList({
           : "Hover or focus a bar for details."}
       </p>
       {groups.length > shown.length && (
-        <p className="text-small text-bone-mute">
+        <p className="text-small text-fg-mute">
           Showing the top {shown.length} of {groups.length}. The table lists all of them.
         </p>
       )}

@@ -15,7 +15,7 @@ export default function UploadPage() {
       <SiteHeader />
       <main id="main" className="mx-auto w-full max-w-wide flex-1 px-gutter py-16">
         <h1 className="font-display text-heading">Upload data</h1>
-        <p className="mt-4 max-w-measure text-bone-soft">
+        <p className="mt-4 max-w-measure text-fg-soft">
           Upload a CSV of retail sales: one row per order line, with an order ID, date,
           category, quantity, unit price and unit cost. NEXUS BI checks every row and shows
           what it found, then builds a dashboard from the valid rows.

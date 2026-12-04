@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS BI · Cielo + Capas v5</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://images.unsplash.com">
+<link rel="preload" as="image" href="https://images.unsplash.com/photo-1515253749616-f279444344a4?w=1920&q=70&auto=format&fit=crop">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&text=NEXUS&display=block" rel="stylesheet">
+<style>
+:root{
+  --violet:#6f5adc;--violet-d:#4d19b1;--teal:#9ff0ec;--teal-d:#16968c;
+  --grad:linear-gradient(135deg,var(--violet-d),var(--violet));
+  --bg:#0d0c11;--ink:#fff;--soft:#b9b8c4;--muted:#8e8e9a;--hair:rgba(255,255,255,.14);--grid:rgba(255,255,255,.045);
+  /* one glass recipe for every surface */
+  --gl-bg:rgba(255,255,255,.08);--gl-line:rgba(255,255,255,.22);--gl-ink:#fff;--gl-hi:inset 0 1px 0 rgba(255,255,255,.28);--gl-shadow:0 24px 60px rgba(0,0,0,.28);
+  --kicker:var(--teal);
+}
+[data-theme=light]{
+  --bg:#f3f2f8;--ink:#15141c;--soft:#4b4a58;--muted:#6c6b7a;--hair:rgba(21,20,28,.12);--grid:rgba(21,20,28,.05);
+  --gl-bg:rgba(255,255,255,.58);--gl-line:rgba(255,255,255,.95);--gl-ink:#15141c;--gl-hi:inset 0 1px 0 #fff;--gl-shadow:0 24px 60px rgba(60,40,140,.14);
+  --kicker:var(--teal-d);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:"Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{height:540vh}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--violet);outline-offset:3px;border-radius:999px}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.45s}
+.stage{position:fixed;inset:0;overflow:hidden;contain:strict}
+
+.glass{background:var(--gl-bg);border:1px solid var(--gl-line);color:var(--gl-ink);box-shadow:var(--gl-hi),var(--gl-shadow);
+  backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%)}
+.btn{height:50px;padding:0 26px;border-radius:999px;font-weight:600;font-size:15px;transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s,border-color .2s}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn.p{background:var(--grad);color:#fff;box-shadow:0 10px 28px rgba(93,55,210,.35),inset 0 1px 0 rgba(255,255,255,.25)}
+.btn.p:hover{box-shadow:0 16px 38px rgba(93,55,210,.5),inset 0 1px 0 rgba(255,255,255,.3)}
+.btn.s{border:1px solid var(--hair);background:color-mix(in oklab,var(--bg) 60%,transparent)}
+.btn.s:hover{border-color:color-mix(in oklab,var(--ink) 35%,transparent)}
+
+/* layer 1 · clouds */
+.photo{position:absolute;inset:-4%;will-change:transform}
+.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.photo img.l{opacity:0}
+[data-theme=light] .photo img.l{opacity:1}
+.tint{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(30,16,90,.55),rgba(30,16,90,.18) 40%,rgba(30,16,90,0) 60%,rgba(13,12,17,.25))}
+[data-theme=light] .tint{background:linear-gradient(180deg,rgba(243,242,248,.35),rgba(243,242,248,0) 40%)}
+.veil{position:absolute;inset:0;background:var(--bg);opacity:0;pointer-events:none}
+
+/* layer 2 · engine */
+.engine{position:absolute;inset:0;opacity:0;visibility:hidden;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:72px 72px;background-position:center -1px}
+.art{position:absolute;left:50%;top:50%;width:min(58vw,90vh);aspect-ratio:1;will-change:transform}
+.art .frame{position:absolute;inset:0;overflow:hidden;-webkit-mask:radial-gradient(closest-side,#000 60%,transparent 100%);mask:radial-gradient(closest-side,#000 60%,transparent 100%)}
+.art video,.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* light theme: invert the black backdrop to white and keep the hues, so there is no dark box */
+[data-theme=light] .art video,[data-theme=light] .art img{filter:invert(1) hue-rotate(180deg) saturate(1.5) contrast(1.05)}
+.steps{position:absolute;left:5vw;top:50%;width:min(36vw,520px);opacity:0}
+.steps h2{font-weight:500;font-size:clamp(32px,3.4vw,54px);letter-spacing:-.035em;line-height:1.06;margin-bottom:30px}
+.st{display:flex;gap:18px;padding:18px 0;border-top:1px solid var(--hair);opacity:.38;transition:opacity .35s}
+.st.on{opacity:1}
+.st .n{font-weight:600;font-size:15px;color:var(--violet);width:26px;flex:none;padding-top:3px}
+.st b{display:block;font-size:19px;font-weight:600;margin-bottom:4px}
+.st span{color:var(--soft);font-size:15px;line-height:1.5}
+.gc{position:absolute;width:min(24vw,340px);padding:18px;border-radius:18px;display:flex;gap:14px;align-items:flex-start;opacity:0;transition:border-color .25s}
+.gc:hover{border-color:color-mix(in oklab,var(--teal) 70%,transparent)}
+.gc .ic{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:color-mix(in oklab,var(--kicker) 14%,transparent);border:1px solid color-mix(in oklab,var(--kicker) 40%,transparent);color:var(--kicker)}
+.gc small{display:block;color:var(--kicker);font-size:13px;font-weight:600;margin-bottom:4px}
+.gc p{font-size:15px;line-height:1.35;font-weight:500}
+.final{position:absolute;left:0;right:0;bottom:7vh;display:flex;flex-direction:column;align-items:center;text-align:center;opacity:0;padding:0 20px}
+.final h2{font-weight:600;font-size:clamp(40px,5.4vw,88px);letter-spacing:-.045em;line-height:1}
+.final p{margin-top:14px;color:var(--soft);font-size:18px;max-width:540px;line-height:1.5}
+.final .btns{display:flex;gap:12px;margin-top:26px}
+.final .stats{display:flex;margin-top:38px}
+.final .stats div{padding:0 32px;border-left:1px solid var(--hair)}
+.final .stats div:first-child{border:0}
+.final .stats b{display:block;font-weight:500;font-size:34px;letter-spacing:-.03em}
+.final .stats span{font-size:14px;color:var(--muted)}
+
+/* clouds content */
+.top{position:absolute;left:0;right:0;top:16vh;text-align:center;opacity:0;padding:0 20px;color:#fff}
+[data-theme=light] .top{color:var(--ink)}
+.top h1{font-weight:600;font-size:clamp(42px,6.4vw,104px);letter-spacing:-.05em;line-height:.98}
+.top p{margin-top:16px;font-size:19px;opacity:.85}
+[data-theme=dark] .top{text-shadow:0 2px 18px rgba(10,6,30,.55),0 6px 40px rgba(10,6,30,.35)}
+.ask{position:absolute;left:50%;top:48vh;width:min(720px,90vw);opacity:0}
+.box{display:flex;align-items:center;gap:12px;padding:9px 9px 9px 20px;border-radius:20px}
+.box svg{flex:none;color:var(--kicker)}
+.box .q{flex:1;font-size:17px;min-height:26px}
+.caret{display:inline-block;width:2px;height:20px;background:var(--kicker);vertical-align:-4px;margin-left:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.box .btn{height:44px;padding:0 20px;border-radius:14px;font-size:14px}
+.chips{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.chips button{padding:8px 14px;border-radius:999px;font-size:13px;transition:transform .2s,border-color .2s}
+.chips button:hover{transform:translateY(-1px);border-color:color-mix(in oklab,var(--teal) 70%,transparent)}
+.ans{margin-top:14px;padding:20px 22px;border-radius:20px;display:grid;grid-template-columns:1fr 190px;gap:20px;align-items:end;opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s cubic-bezier(.22,1,.36,1)}
+.ans.on{opacity:1;transform:none}
+.ans small{opacity:.75;font-size:13px}
+.ans small.k{opacity:1;color:var(--kicker);font-weight:600}
+.ans b{display:block;font-size:30px;font-weight:600;letter-spacing:-.03em;margin:4px 0}
+.ans .bars{display:flex;align-items:flex-end;gap:6px;height:70px}
+.ans .bars i{flex:1;border-radius:5px 5px 2px 2px;background:currentColor;opacity:.25}
+.ans .bars i.hi{opacity:1;background:linear-gradient(180deg,var(--teal),var(--violet))}
+
+/* layer 3 · NEXUS mask */
+.mask{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cue{position:absolute;left:0;right:0;bottom:8vh;text-align:center;color:var(--muted);font-size:14px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.cue i{width:1px;height:30px;background:var(--violet);animation:drip 1.8s ease-in-out infinite;transform-origin:top}
+@keyframes drip{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+
+/* header (colour follows what is behind it: page or photo) */
+header{position:absolute;z-index:10;top:0;left:0;right:0;height:80px;display:flex;align-items:center;justify-content:space-between;padding:0 4vw;color:var(--ink)}
+header.onphoto{color:#fff}
+[data-theme=light] header.onphoto{color:var(--ink)}
+.wm{font-weight:700;font-size:18px;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.wm i{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-size:14px;color:#fff;background:var(--grad);box-shadow:0 0 18px rgba(111,90,220,.5)}
+nav{display:flex;gap:4px;padding:5px;border-radius:999px;font-size:14px}
+header nav.glass,header .ib.glass{color:inherit}
+header:not(.onphoto) nav.glass,header:not(.onphoto) .ib.glass{--gl-bg:color-mix(in oklab,var(--bg) 70%,transparent);--gl-line:var(--hair);box-shadow:none}
+nav a{color:inherit;text-decoration:none;padding:8px 15px;border-radius:999px;transition:background .2s}
+nav a:hover{background:color-mix(in oklab,currentColor 12%,transparent)}
+.hr{display:flex;gap:8px;align-items:center;position:relative}
+.ib{height:40px;min-width:40px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;transition:transform .2s}
+.ib:hover{transform:translateY(-1px)}
+.ib svg{width:17px;height:17px}
+.enter{height:40px;padding:0 18px;border-radius:999px;background:currentColor;font-weight:600;font-size:14px;transition:transform .2s}
+.enter span{color:var(--bg)}
+header.onphoto .enter span{color:#15141c}
+[data-theme=light] header.onphoto .enter span{color:#fff}
+.enter:hover{transform:translateY(-1px)}
+.menu{position:absolute;top:48px;right:96px;min-width:170px;padding:6px;border-radius:16px;display:none;flex-direction:column;gap:2px}
+.menu.open{display:flex}
+.menu button{text-align:left;padding:10px 12px;border-radius:10px;font-size:14px;display:flex;justify-content:space-between}
+.menu button:hover{background:color-mix(in oklab,currentColor 10%,transparent)}
+.menu button[aria-checked=true]::after{content:"✓";color:var(--kicker)}
+.progress{position:absolute;right:22px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:9}
+.progress i{width:6px;height:6px;border-radius:50%;background:var(--violet);opacity:.3;transition:opacity .3s,transform .3s}
+.progress i.on{opacity:1;transform:scale(1.4)}
+
+@media (max-width:820px){
+  nav{display:none}.ans{grid-template-columns:1fr}.steps{left:5vw;right:5vw;width:auto;top:24%}.gc{display:none}
+  .art{width:110vw}.final .stats div{padding:0 14px}.final .btns{flex-direction:column}.menu{right:56px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<section class="stage">
+  <div class="photo" id="photo">
+    <img class="d" alt="" fetchpriority="high" src="https://images.unsplash.com/photo-1515253749616-f279444344a4?w=1920&q=70&auto=format&fit=crop">
+    <img class="l" alt="" id="imgL" data-src="https://images.unsplash.com/photo-1547737694-af7c0238463b?w=1920&q=70&auto=format&fit=crop">
+    <div class="tint"></div>
+  </div>
+  <div class="veil" id="veil"></div>
+
+  <div class="top" id="top"><h1 data-i="h3">Pregúntale a tus datos.</h1><p data-i="s3sub">Escribe una pregunta. NEXUS calcula la respuesta y te enseña el cálculo.</p></div>
+  <div class="ask" id="ask">
+    <div class="box glass"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg><div class="q" id="q"></div><button class="btn p" data-i="askb">Preguntar</button></div>
+    <div class="chips"><button class="glass" data-i="q1">¿Qué región vendió más?</button><button class="glass" data-i="q2">¿Por qué bajó el margen?</button><button class="glass" data-i="q3">Compara 2025 y 2026</button></div>
+    <div class="ans glass" id="ans"><div><small class="k" data-i="a0">Respuesta</small><b data-i="a1">Hogar: 41,8 % de margen</b><small data-i="a2">3,2 puntos más que en febrero. Calculado a partir de 1.204 filas.</small></div><div class="bars"><i style="height:45%"></i><i style="height:58%"></i><i class="hi" style="height:92%"></i><i style="height:50%"></i><i style="height:66%"></i></div></div>
+  </div>
+
+  <div class="engine" id="engine">
+    <div class="art" id="art"><div class="frame"><img alt="" src="https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/782a4a52-4c1e-4471-bb0c-aa232927f4a6.webp" loading="lazy" decoding="async"><video id="vid" muted loop playsinline preload="none" data-src="https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/435a4fe7-e43b-4e7c-af78-0be083e73569.mp4"></video></div></div>
+    <div class="steps" id="steps">
+      <h2 data-i="s1h2">Debajo de cada respuesta, tus datos capa por capa.</h2>
+      <div class="st"><span class="n">1</span><div><b data-i="t1">Sube tu archivo</b><span data-i="d1">Arrastra un CSV de ventas. Nada se guarda sin tu permiso.</span></div></div>
+      <div class="st"><span class="n">2</span><div><b data-i="t2">NEXUS lo valida</b><span data-i="d2">Fechas, cantidades y precios revisados fila por fila, con un informe de errores.</span></div></div>
+      <div class="st"><span class="n">3</span><div><b data-i="t3">Lees la respuesta</b><span data-i="d3">Ingresos, margen y tendencias, con el cálculo detrás de cada número.</span></div></div>
+    </div>
+    <div class="gc glass" id="gc1"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M4 12h10M4 17h7"/><path d="m15 16 2 2 4-4"/></svg></span><div><small data-i="k1">Validación</small><p data-i="c1">Cada fila se revisa antes de entrar en una métrica.</p></div></div>
+    <div class="gc glass" id="gc2"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><div><small data-i="k2">Métricas</small><p data-i="c2">Calculadas en Python. La IA explica, nunca inventa.</p></div></div>
+    <div class="final" id="final">
+      <h2 data-i="fh">Empieza con un archivo.</h2>
+      <p data-i="fp">Sube tu primer CSV y mira tus datos con claridad en segundos.</p>
+      <div class="btns"><button class="btn p" data-i="up">Subir un CSV</button><button class="btn s" data-i="ex">Ver un ejemplo</button></div>
+      <div class="stats"><div><b data-i="v1">2,4 s</b><span data-i="st1">de archivo a dashboard</span></div><div><b>18</b><span data-i="st2">reglas de validación</span></div><div><b>0</b><span data-i="st3">cifras inventadas</span></div></div>
+    </div>
+  </div>
+
+  <canvas class="mask" id="mask" aria-hidden="true"></canvas>
+  <div class="cue" id="cue"><span data-i="cue">Desliza para entrar en tus datos</span><i></i></div>
+
+  <header id="head">
+    <div class="wm"><i>N</i>NEXUS BI</div>
+    <nav class="glass"><a href="#" data-i="n1">Producto</a><a href="#" data-i="n2">Cómo funciona</a><a href="#" data-i="n3">Seguridad</a><a href="#" data-i="n4">Precios</a></nav>
+    <div class="hr">
+      <button class="ib glass" id="langBtn" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg><span id="langCode">ES</span></button>
+      <button class="ib glass" id="themeBtn" aria-label="Cambiar tema"></button>
+      <button class="enter"><span data-i="login">Entrar</span></button>
+      <div class="menu glass" id="menu" role="menu">
+        <button role="menuitemradio" data-l="es">Español</button><button role="menuitemradio" data-l="en">English</button><button role="menuitemradio" data-l="fr">Français</button><button role="menuitemradio" data-l="de">Deutsch</button>
+      </div>
+    </div>
+  </header>
+  <div class="progress" id="prog" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+</section>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const root = document.documentElement;
+  const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+  const range = (p, a, b) => clamp((p - a) / (b - a));
+  const ease = t => 1 - Math.pow(1 - t, 3);
+  const io = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  let dirty = true, W = 0, H = 0, maxS = 1, p = 0, ox = 0, oy = 0, FS = 100, BASE = 0, DPR = 1, bgCol = '#0d0c11';
+  // cached nodes
+  const el = { mask: $('#mask'), cue: $('#cue'), photo: $('#photo'), veil: $('#veil'), top: $('#top'), ask: $('#ask'), ans: $('#ans'), q: $('#q'),
+    engine: $('#engine'), art: $('#art'), steps: $('#steps'), st: $$('.st'), gc1: $('#gc1'), gc2: $('#gc2'), fin: $('#final'), head: $('#head'), dots: $$('#prog i'), vid: $('#vid') };
+
+  // ---------- i18n ----------
+  const T = {
+    en: { n1: 'Product', n2: 'How it works', n3: 'Security', n4: 'Pricing', login: 'Sign in', cue: 'Scroll to enter your data',
+      h3: 'Ask your data.', s3sub: 'Type a question. NEXUS computes the answer and shows you the math.', askb: 'Ask', q1: 'Which region sold most?', q2: 'Why did margin drop?', q3: 'Compare 2025 and 2026',
+      a0: 'Answer', a1: 'Home: 41.8% margin', a2: '3.2 points above February. Computed from 1,204 rows.',
+      s1h2: 'Under every answer, your data layer by layer.', t1: 'Upload your file', d1: 'Drop a sales CSV. Nothing is stored without your consent.', t2: 'NEXUS validates it', d2: 'Dates, quantities and prices checked row by row, with an error report.', t3: 'Read the answer', d3: 'Revenue, margin and trends, with the calculation behind every number.',
+      k1: 'Validation', c1: 'Every row is checked before it counts in a metric.', k2: 'Metrics', c2: 'Computed in Python. The AI explains, never invents.',
+      fh: 'Start with one file.', fp: 'Upload your first CSV and see your data clearly in seconds.', up: 'Upload a CSV', ex: 'See an example', v1: '2.4 s', st1: 'from file to dashboard', st2: 'validation rules', st3: 'invented figures',
+      Q: 'Which category had the best margin in March?' },
+    fr: { n1: 'Produit', n2: 'Fonctionnement', n3: 'Sécurité', n4: 'Tarifs', login: 'Connexion', cue: 'Faites défiler pour entrer dans vos données',
+      h3: 'Interrogez vos données.', s3sub: 'Posez une question. NEXUS calcule la réponse et vous montre le calcul.', askb: 'Demander', q1: 'Quelle région a le plus vendu ?', q2: 'Pourquoi la marge a-t-elle baissé ?', q3: 'Comparer 2025 et 2026',
+      a0: 'Réponse', a1: 'Maison : 41,8 % de marge', a2: '3,2 points de plus qu’en février. Calculé à partir de 1 204 lignes.',
+      s1h2: 'Sous chaque réponse, vos données couche par couche.', t1: 'Importez votre fichier', d1: 'Déposez un CSV de ventes. Rien n’est conservé sans votre accord.', t2: 'NEXUS le valide', d2: 'Dates, quantités et prix vérifiés ligne par ligne, avec un rapport d’erreurs.', t3: 'Lisez la réponse', d3: 'Chiffre d’affaires, marge et tendances, avec le calcul derrière chaque nombre.',
+      k1: 'Validation', c1: 'Chaque ligne est vérifiée avant d’entrer dans un indicateur.', k2: 'Indicateurs', c2: 'Calculés en Python. L’IA explique, elle n’invente jamais.',
+      fh: 'Commencez avec un fichier.', fp: 'Importez votre premier CSV et voyez clair dans vos données en quelques secondes.', up: 'Importer un CSV', ex: 'Voir un exemple', v1: '2,4 s', st1: 'du fichier au tableau de bord', st2: 'règles de validation', st3: 'chiffres inventés',
+      Q: 'Quelle catégorie a eu la meilleure marge en mars ?' },
+    de: { n1: 'Produkt', n2: 'So funktioniert’s', n3: 'Sicherheit', n4: 'Preise', login: 'Anmelden', cue: 'Scrollen Sie, um in Ihre Daten einzutauchen',
+      h3: 'Fragen Sie Ihre Daten.', s3sub: 'Stellen Sie eine Frage. NEXUS berechnet die Antwort und zeigt Ihnen die Rechnung.', askb: 'Fragen', q1: 'Welche Region hat am meisten verkauft?', q2: 'Warum ist die Marge gesunken?', q3: '2025 und 2026 vergleichen',
+      a0: 'Antwort', a1: 'Haushalt: 41,8 % Marge', a2: '3,2 Punkte mehr als im Februar. Berechnet aus 1.204 Zeilen.',
+      s1h2: 'Unter jeder Antwort: Ihre Daten, Schicht für Schicht.', t1: 'Datei hochladen', d1: 'Ziehen Sie eine Verkaufs-CSV hierher. Ohne Ihre Zustimmung wird nichts gespeichert.', t2: 'NEXUS prüft sie', d2: 'Datum, Mengen und Preise Zeile für Zeile geprüft, mit Fehlerbericht.', t3: 'Antwort lesen', d3: 'Umsatz, Marge und Trends, mit der Rechnung hinter jeder Zahl.',
+      k1: 'Validierung', c1: 'Jede Zeile wird geprüft, bevor sie in eine Kennzahl einfließt.', k2: 'Kennzahlen', c2: 'In Python berechnet. Die KI erklärt, sie erfindet nie.',
+      fh: 'Beginnen Sie mit einer Datei.', fp: 'Laden Sie Ihre erste CSV hoch und sehen Sie Ihre Daten in Sekunden klar.', up: 'CSV hochladen', ex: 'Beispiel ansehen', v1: '2,4 s', st1: 'von der Datei zum Dashboard', st2: 'Validierungsregeln', st3: 'erfundene Zahlen',
+      Q: 'Welche Kategorie hatte im März die beste Marge?' }
+  };
+  T.es = { Q: '¿Qué categoría dejó más margen en marzo?' }; $$('[data-i]').forEach(n => T.es[n.dataset.i] = n.textContent);
+  let lang = 'es', typeTimer, typed = false;
+  function typeQ() {
+    clearTimeout(typeTimer); const txt = T[lang].Q; let i = 0; el.ans.classList.remove('on');
+    const tick = () => { el.q.innerHTML = txt.slice(0, i) + '<span class="caret"></span>'; if (i++ < txt.length) typeTimer = setTimeout(tick, 32); else typeTimer = setTimeout(() => el.ans.classList.add('on'), 350); };
+    typeTimer = setTimeout(tick, 150);
+  }
+  function setLang(l) {
+    lang = l; root.lang = l; $('#langCode').textContent = l.toUpperCase();
+    $$('[data-i]').forEach(n => n.textContent = T[l][n.dataset.i] ?? T.es[n.dataset.i]);
+    $$('#menu [data-l]').forEach(b => b.setAttribute('aria-checked', b.dataset.l === l));
+    if (typed) typeQ();
+  }
+  const menu = $('#menu'), langBtn = $('#langBtn');
+  const toggleMenu = open => { menu.classList.toggle('open', open); langBtn.setAttribute('aria-expanded', open); };
+  langBtn.onclick = e => { e.stopPropagation(); toggleMenu(!menu.classList.contains('open')); };
+  menu.onclick = e => { const b = e.target.closest('[data-l]'); if (b) { setLang(b.dataset.l); toggleMenu(false); } };
+  document.addEventListener('click', () => toggleMenu(false));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleMenu(false); });
+
+  // ---------- theme (one cross-fade for the whole page) ----------
+  const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+  const themeBtn = $('#themeBtn');
+  const paintIcon = () => { const d = root.dataset.theme === 'dark'; themeBtn.innerHTML = d ? SUN : MOON; themeBtn.setAttribute('aria-label', d ? 'Modo claro' : 'Modo oscuro'); };
+  const loadLight = () => { const i = $('#imgL'); if (i.dataset.src) { i.src = i.dataset.src; delete i.dataset.src; } };
+  themeBtn.onclick = () => {
+    const apply = () => { root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; paintIcon(); bgCol = getComputedStyle(root).getPropertyValue('--bg').trim(); dirty = true; frame(); };
+    loadLight();
+    document.startViewTransition ? document.startViewTransition(apply) : apply();
+  };
+  paintIcon();
+  setTimeout(loadLight, 1500);
+
+  // ---------- render only when something changed ----------
+  const m = { nx: 0, ny: 0, sx: 0, sy: 0 };
+  W = innerWidth; H = innerHeight;
+  // Find the deepest point inside the stroke of the X: draw the word on a canvas with the
+  // same font, size and baseline as the SVG mask, then pick the filled pixel that is
+  // farthest from any empty pixel in all four directions. Zooming around that point
+  // means the screen ends fully inside the letter on any screen size.
+  let need = 80;
+  const measure = () => {
+    W = innerWidth; H = innerHeight; maxS = Math.max(1, document.body.scrollHeight - H);
+    const fs = Math.min(W * .27, H * .6), font = `900 ${fs}px "Big Shoulders Display"`;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.font = font; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    const mt = g.measureText('NEXUS'), base = H / 2 + (mt.actualBoundingBoxAscent - mt.actualBoundingBoxDescent) / 2;
+    FS = fs; BASE = base; const dpr = Math.min(devicePixelRatio || 1, 2); el.mask.width = W * dpr; el.mask.height = H * dpr; DPR = dpr;
+    g.fillText('NEXUS', W / 2, base);
+    // the X is the middle letter: search a window around the centre
+    // the X is the middle letter: its box starts after "NE"
+    const left = W / 2 - mt.width / 2, ex = { x: left + g.measureText('NE').width, width: g.measureText('X').width };
+    const x0 = Math.max(0, Math.round(ex.x)), y0 = Math.max(0, Math.round(base - mt.actualBoundingBoxAscent)), w = Math.round(ex.width), h = Math.round(mt.actualBoundingBoxAscent);
+    const d = g.getImageData(x0, y0, w, h).data, on = (x, y) => d[(y * w + x) * 4 + 3] > 127;
+    // chamfer distance transform (3-4): distance from each filled pixel to the nearest empty one
+    const D = new Float32Array(w * h), BIG = 1e9;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) D[y * w + x] = on(x, y) ? BIG : 0;
+    const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? 0 : D[y * w + x];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (D[i]) D[i] = Math.min(D[i], at(x - 1, y) + 3, at(x - 1, y - 1) + 4, at(x, y - 1) + 3, at(x + 1, y - 1) + 4); }
+    for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) { const i = y * w + x; if (D[i]) D[i] = Math.min(D[i], at(x + 1, y) + 3, at(x + 1, y + 1) + 4, at(x, y + 1) + 3, at(x - 1, y + 1) + 4); }
+    let best = -1; ox = W / 2; oy = H / 2;
+    for (let i = 0; i < w * h; i++) if (D[i] > best) { best = D[i]; ox = x0 + i % w; oy = y0 + (i / w | 0); }
+    best /= 3;
+    // scale needed so the stroke covers the farthest screen corner, with margin
+    const far = Math.hypot(Math.max(ox, W - ox), Math.max(oy, H - oy));
+    need = Math.max(80, far / Math.max(4, best - 2) * 1.25);
+    bgCol = getComputedStyle(root).getPropertyValue('--bg').trim();
+    dirty = true;
+  };
+  addEventListener('resize', measure); measure();
+  addEventListener('scroll', () => { dirty = true; }, { passive: true });
+  addEventListener('pointermove', e => { m.nx = e.clientX / W * 2 - 1; m.ny = e.clientY / H * 2 - 1; dirty = true; }, { passive: true });
+
+  let vidOn = false;
+  function frame() {
+    p = clamp(scrollY / maxS);
+    // act 1 · fly through the X
+    const z = range(p, .01, .22), s = 1 + Math.pow(z, 2.4) * need;
+    // page-coloured cover with NEXUS cut out, zoomed into the crossing of the X
+    const cov = 1 - range(p, .205, .225);
+    el.mask.style.opacity = cov; el.mask.style.visibility = cov <= 0 ? 'hidden' : 'visible';
+    if (cov > 0) {
+      const c = el.mask.getContext('2d');
+      c.setTransform(DPR, 0, 0, DPR, 0, 0); c.globalCompositeOperation = 'source-over';
+      c.clearRect(0, 0, W, H); c.fillStyle = bgCol; c.fillRect(0, 0, W, H);
+      c.globalCompositeOperation = 'destination-out';
+      c.translate(ox, oy); c.scale(s, s); c.translate(-ox, -oy);
+      c.font = `900 ${FS}px "Big Shoulders Display"`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+      c.fillText('NEXUS', W / 2, BASE);
+    }
+    el.cue.style.opacity = 1 - range(p, 0, .04);
+    // act 2 · clouds and the question
+    const dive = io(range(p, .5, .62));
+    el.photo.style.transform = `translate3d(${-m.sx * 16}px,${-m.sy * 10}px,0) scale(${1.3 - ease(z) * .26 + dive * .6})`;
+    el.veil.style.opacity = range(p, .54, .62);
+    const t = range(p, .18, .28), tout = range(p, .46, .54);
+    el.top.style.opacity = t * (1 - tout); el.top.style.transform = `translate3d(0,${(1 - t) * 30 - tout * 90}px,0)`;
+    const a = range(p, .25, .34);
+    // the answer card dives with you into the engine
+    const sink = io(range(p, .48, .6));
+    el.ask.style.opacity = a * (1 - range(p, .56, .62));
+    el.ask.style.transform = `translate3d(-50%,${(1 - a) * 40 + sink * H * .12}px,0) scale(${1 - sink * .35})`;
+    el.ask.style.pointerEvents = a > .5 && sink < .5 ? 'auto' : 'none';
+    if (a > .9 && !typed) { typed = true; typeQ(); }
+    if (a < .1 && typed) { typed = false; clearTimeout(typeTimer); el.q.innerHTML = ''; el.ans.classList.remove('on'); }
+    // act 3 · the engine
+    const en = range(p, .56, .64);
+    el.engine.style.opacity = en; el.engine.style.visibility = en > 0 ? 'visible' : 'hidden';
+    if (p > .3 && el.vid.dataset.src) { el.vid.src = el.vid.dataset.src; delete el.vid.dataset.src; el.vid.load(); }
+    if (en > 0 && !vidOn) { vidOn = true; el.vid.play().catch(() => {}); } else if (en === 0 && vidOn) { vidOn = false; el.vid.pause(); }
+    const artIn = ease(range(p, .56, .68)), toC = io(range(p, .84, .94));
+    const ax = lerp(W * .12, 0, toC), ay = lerp(0, -H * .26, toC), sc = lerp(.55 + artIn * .45, .5, toC);
+    el.art.style.transform = `translate3d(calc(-50% + ${ax - m.sx * 14}px), calc(-50% + ${ay - m.sy * 10}px),0) scale(${sc}) rotate(${(1 - artIn) * 8}deg)`;
+    const st = range(p, .62, .7), stout = range(p, .82, .88);
+    el.steps.style.opacity = st * (1 - stout); el.steps.style.transform = `translate3d(0,calc(-50% + ${(1 - st) * 40 - stout * 60}px),0)`;
+    const k = Math.min(2, Math.floor(range(p, .66, .82) * 3));
+    el.st.forEach((n, i) => n.classList.toggle('on', i === k));
+    const g = range(p, .64, .72) * (1 - stout);
+    el.gc1.style.opacity = el.gc2.style.opacity = g;
+    el.gc1.style.left = '54vw'; el.gc1.style.top = H * .14 + 'px'; el.gc2.style.right = '3vw'; el.gc2.style.top = H * .7 + 'px';
+    el.gc1.style.transform = `translate3d(${-m.sx * 22}px,${-m.sy * 16 + (1 - g) * 40}px,0) perspective(800px) rotateY(${m.sx * 5}deg) rotateX(${-m.sy * 5}deg)`;
+    el.gc2.style.transform = `translate3d(${-m.sx * 34}px,${-m.sy * 24 + (1 - g) * 60}px,0) perspective(800px) rotateY(${m.sx * 5}deg) rotateX(${-m.sy * 5}deg)`;
+    const f = range(p, .88, .96);
+    el.fin.style.opacity = f; el.fin.style.transform = `translate3d(0,${(1 - f) * 40}px,0)`; el.fin.style.pointerEvents = f > .5 ? 'auto' : 'none';
+    // header + progress
+    el.head.classList.toggle('onphoto', cov < .5 && en < .5);
+    const act = p < .16 ? 0 : p < .5 ? 1 : p < .86 ? 2 : 3;
+    el.dots.forEach((d, i) => d.classList.toggle('on', i === act));
+  }
+
+  (function loop() {
+    const dx = m.nx - m.sx, dy = m.ny - m.sy;
+    if (Math.abs(dx) > .001 || Math.abs(dy) > .001) { m.sx += dx * .08; m.sy += dy * .08; dirty = true; }
+    if (dirty) { dirty = false; frame(); }
+    requestAnimationFrame(loop);
+  })();
+  setLang('es');
+  if (document.fonts) { document.fonts.ready.then(() => document.fonts.load('900 100px "Big Shoulders Display"', 'NEXUS')).then(measure, measure); document.fonts.addEventListener('loadingdone', measure); }
+})();
+</script>
+</body>
+</html>
