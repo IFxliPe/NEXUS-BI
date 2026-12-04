@@ -25,9 +25,9 @@ export function SiteHeader({ variant = "page", ref }: Props) {
 
   return (
     <header ref={ref} className="site-header" data-variant={variant}>
-      <Link href="/" className="site-header__wordmark" aria-label={t.header.home}>
+      <Link href="/" className="site-header__wordmark">
         <i aria-hidden="true">N</i>
-        <span aria-hidden="true">NEXUS BI</span>
+        <span>NEXUS BI</span>
       </Link>
 
       <nav className="site-header__nav glass" aria-label={t.header.nav}>

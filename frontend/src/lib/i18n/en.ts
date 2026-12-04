@@ -5,7 +5,6 @@
  */
 export const en = {
   header: {
-    home: "NEXUS BI home",
     nav: "Main",
     product: "Product",
     howItWorks: "How it works",

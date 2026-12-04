@@ -2,7 +2,6 @@ import type { Messages } from "./index";
 
 export const es: Messages = {
   header: {
-    home: "Inicio de NEXUS BI",
     nav: "Principal",
     product: "Producto",
     howItWorks: "Cómo funciona",

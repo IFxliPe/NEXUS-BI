@@ -4,7 +4,6 @@ import type { Messages } from "./index";
 // and is the thousands separator. Written as \u202F so it stays visible here.
 export const fr: Messages = {
   header: {
-    home: "Accueil NEXUS BI",
     nav: "Principal",
     product: "Produit",
     howItWorks: "Fonctionnement",
