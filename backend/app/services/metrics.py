@@ -31,6 +31,7 @@ from app.services.csv_validation import (
     parse_csv,
 )
 from app.services.dataset_schema import FIELDS_BY_NAME, REQUIRED_FIELDS
+from app.services.insights import build_insights
 
 MONEY = Decimal("0.01")
 RATIO = Decimal("0.0001")
@@ -222,7 +223,7 @@ def compute_metrics(dataset: LoadedDataset, filters: AnalysisFilters) -> Dataset
                 "Each is counted once in the totals and once in each month it appears."
             )
 
-        return DatasetAnalysisResponse(
+        response = DatasetAnalysisResponse(
             filters=filters,
             rows=RowCounts(
                 total=dataset.total_rows,
@@ -244,6 +245,8 @@ def compute_metrics(dataset: LoadedDataset, filters: AnalysisFilters) -> Dataset
             categories=sorted({line.category for line in dataset.lines}),
             notices=notices,
         )
+    response.insights = build_insights(response)
+    return response
 
 
 def analyze_dataset(

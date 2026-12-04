@@ -9,6 +9,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel
 
+from app.schemas.insights import Insight
+
 
 class MetricValues(BaseModel):
     revenue: Decimal  # 2 decimals
@@ -55,3 +57,5 @@ class DatasetAnalysisResponse(BaseModel):
     # Every category in the valid rows, before filtering (for filter controls).
     categories: list[str]
     notices: list[str]
+    # Rule-based findings, most severe first (see docs/METRICS.md, "Insights").
+    insights: list[Insight] = []

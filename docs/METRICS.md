@@ -70,3 +70,26 @@ Revenue is gross sales: the dataset has no discount, tax or return fields, so no
 - `categories`: every category in the valid rows, before filters, sorted by name (for filter controls).
 
 Results do not depend on row order: the same file, in any order, gives the same response (tested).
+
+## Insights
+
+`build_insights` (`backend/app/services/insights.py`) reads the finished analysis and returns plain findings in the `insights` field. It only uses figures already in the response, so every number matches the dashboard. A rule whose conditions are not met produces nothing. No AI is involved.
+
+Each insight has `rule`, `severity` (`alert`, `watch`, `info`), `dimension`, `subject`, `values` (evidence), `baseline` (what it was compared with), `threshold` (the minimum that makes the rule fire) and `limitations`. All figures are strings; ratios have 4 decimals, rounded half-up.
+
+| Rule | Fires when | Severity |
+|---|---|---|
+| `month_change` | at least 2 months, the last two are consecutive calendar months, previous revenue > 0, and `abs(last - previous) / previous >= 0.10` | drop of 25 % or more: alert; other drops: watch; rises: info |
+| `concentration` | per category and per region: at least 2 groups, and the top group's share of revenue is `>= 0.50` | watch |
+| `lowest_margin` | at least 2 categories with a margin, and the lowest margin is at least 0.05 (5 percentage points) below the overall margin | watch |
+| `loss_making` | a category or region has gross profit `< 0`; at most 3 per dimension, worst first | alert |
+| `excluded_rows` | `excluded / total >= 0.05` | 0.20 or more: alert; else watch |
+| `short_history` | rows are used but there is only 1 month | info |
+
+Limitations:
+
+- `partial_month` (on `month_change`): the data ends before the last day of its last month, so the last month may be incomplete and the change misleading.
+- `few_rows`: the month or group behind the finding has fewer than 30 rows.
+- `excluded_rows`: added to every other finding when the `excluded_rows` rule fires.
+
+Order: severity first (alert, watch, info), then rule (`loss_making`, `month_change`, `excluded_rows`, `concentration`, `lowest_margin`, `short_history`), keeping each rule's own order. At most 8 insights. No rows used: only `excluded_rows` can appear.

@@ -84,3 +84,27 @@ def test_invalid_filters_are_rejected(client: TestClient) -> None:
 def test_upload_rules_are_shared_with_validation(client: TestClient) -> None:
     assert_error(analyze(client, DATA, name="data.xlsx"), 415, "unsupported_file_type")
     assert_error(analyze(client, b""), 422, "empty_file")
+
+
+def test_analyze_returns_insights(client: TestClient) -> None:
+    body = analyze(client, DATA).json()
+
+    # January 20.00 -> February 4.00: an 80 % drop, February has 1 row.
+    month = [i for i in body["insights"] if i["rule"] == "month_change"]
+    assert month == [{
+        "rule": "month_change", "severity": "alert", "dimension": "month", "subject": "2025-02",
+        "values": {
+            "revenue": "4.00", "gross_margin": "0.7500", "change": "-0.8000", "lines": "1",
+            "last_date": "2025-02-01",
+        },
+        "baseline": {"month": "2025-01", "revenue": "20.00", "gross_margin": "0.4000"},
+        "threshold": "0.10",
+        "limitations": ["partial_month", "few_rows"],
+    }]
+
+
+def test_analyze_no_rows_no_insights(client: TestClient) -> None:
+    body = analyze(client, DATA, date_from="2026-01-01").json()
+
+    assert body["rows"]["used"] == 0
+    assert body["insights"] == []
