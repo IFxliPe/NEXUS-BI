@@ -23,7 +23,7 @@ Status words used below:
 | Floating interface cards | **Done.** Three cards, each marked Planned, no business figures. | Same |
 | Automated tests | **Partial.** Backend `pytest` (settings, health contract, CORS, error format). No frontend tests. | `backend/tests/` |
 | Continuous integration | **Planned.** | No `.github/workflows` |
-| Git | Milestone 1 is pushed to `origin/main` (2026-11-30). Milestone 2 is committed locally, not pushed. Each push needs the owner's authorisation. | `git status` |
+| Git | Milestone 1 is pushed to `origin/main` (2026-11-30). Milestone 2 is pushed (2026-12-04). Each push needs the owner's authorisation. | `git status` |
 
 Known technical debt:
 
@@ -65,7 +65,7 @@ Acceptance criteria:
 
 Risks: the ring adds a fourth layer to the shader and to the Canvas 2D renderer (both must match, which is checked by pixel comparison); the cards use translucent surfaces over an animated canvas (a real blur is expensive, so a non-blurred glass look is the default and any blur is measured first).
 
-### Milestone 2 — Application Architecture (done 2026-12-04, local)
+### Milestone 2 — Application Architecture (done 2026-12-04)
 
 Goal: a frontend and a backend that talk to each other in a structured, configurable way.
 
