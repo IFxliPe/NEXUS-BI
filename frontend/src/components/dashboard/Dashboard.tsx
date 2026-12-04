@@ -12,6 +12,7 @@ import type {
 import { formatCount, formatDate, formatMonth, toPlotNumber } from "@/lib/format";
 
 import { BarList } from "./BarList";
+import { ExportButton } from "./ExportButton";
 import { GroupTable } from "./GroupTable";
 import { InsightList } from "./InsightList";
 import { KpiGrid } from "./KpiGrid";
@@ -246,6 +247,8 @@ export function Dashboard({ file, mapping }: { file: File; mapping: ColumnMappin
             backend.
           </p>
         </div>
+
+        <ExportButton file={file} mapping={mapping} filters={data.filters} disabled={loading} />
 
         {data.notices.length > 0 && (
           <ul className="list-disc space-y-1 pl-5 text-small text-fg-soft">

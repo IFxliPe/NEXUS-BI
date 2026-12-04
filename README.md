@@ -18,9 +18,10 @@ NEXUS BI is a web application for exploring business data. The goal: upload a CS
 | CSV upload and validation (`/upload`, `POST /api/v1/datasets/validate`, column mapping, quality report, synthetic sample file) | Implemented |
 | Metrics engine (`POST /api/v1/datasets/analyze`: revenue, cost, gross profit, gross margin, by month, category and region, with date and category filters; formulas in `docs/METRICS.md`) | Implemented |
 | Interactive dashboard on `/upload` (KPI cards, monthly trend, category and region breakdowns, date and category filters, table views) | Implemented |
-| Insights, report export | Planned |
+| Rule-based insights with evidence and limitations (in the analyze answer, shown below the KPIs) | Implemented |
+| Report export (`POST /api/v1/datasets/export`: filtered summary as CSV, protected against spreadsheet formula injection; "Download summary" on the dashboard) | Implemented |
 | Backend API tests (`pytest`) | Implemented |
-| Frontend unit tests (Vitest: motion math, NEXUS mask geometry, scroll frame, theme, i18n) | Implemented |
+| Frontend unit tests (Vitest: motion math, NEXUS mask geometry, scroll frame, theme, i18n, API client) | Implemented |
 | CI | Planned |
 
 Roadmap: [NEXUS_BI_ROADMAP.md](NEXUS_BI_ROADMAP.md). Architecture: [ARCHITECTURE.md](ARCHITECTURE.md).

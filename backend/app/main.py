@@ -26,6 +26,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_credentials=False,
         allow_methods=["GET", "POST"],
         allow_headers=["Content-Type"],
+        # Lets the browser read the report file name from the export answer.
+        expose_headers=["Content-Disposition"],
     )
     register_error_handlers(app)
     app.include_router(health_router, prefix=settings.api_prefix)

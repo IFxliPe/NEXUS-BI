@@ -3,16 +3,18 @@
 The upload is processed in memory and discarded: nothing is stored yet
 (persistence is Milestone 8). To change the column mapping or the filters,
 the client sends the same file again with the matching form fields.
+The export endpoint runs the same analysis and returns it as a CSV report.
 """
 
 import json
 import re
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import PurePath
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import Response
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
@@ -23,6 +25,7 @@ from app.schemas.errors import ErrorResponse
 from app.schemas.metrics import AnalysisFilters, DatasetAnalysisResponse
 from app.services.csv_validation import UploadLimits, validate_dataset
 from app.services.metrics import analyze_dataset
+from app.services.report import build_summary_csv, report_filename
 
 router = APIRouter(tags=["datasets"])
 
@@ -147,6 +150,14 @@ def _mapping(upload: _Upload) -> dict[str, str | None] | None:
     return _parse_mapping(value) if value is not None else None
 
 
+def _filters(upload: _Upload) -> AnalysisFilters:
+    return AnalysisFilters(
+        date_from=_parse_date("date_from", upload.fields.get("date_from")),
+        date_to=_parse_date("date_to", upload.fields.get("date_to")),
+        categories=_parse_categories(upload.fields.get("categories")),
+    )
+
+
 @router.post(
     "/datasets/validate",
     response_model=DatasetValidationResponse,
@@ -175,11 +186,32 @@ async def analyze_upload(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> DatasetAnalysisResponse:
     upload = await _read_upload(request, settings)
-    filters = AnalysisFilters(
-        date_from=_parse_date("date_from", upload.fields.get("date_from")),
-        date_to=_parse_date("date_to", upload.fields.get("date_to")),
-        categories=_parse_categories(upload.fields.get("categories")),
-    )
     return await run_in_threadpool(
-        analyze_dataset, upload.raw, _limits(settings), _mapping(upload), filters,
+        analyze_dataset, upload.raw, _limits(settings), _mapping(upload), _filters(upload),
+    )
+
+
+@router.post(
+    "/datasets/export",
+    response_class=Response,
+    responses={200: {"content": {"text/csv": {}}}, **_ERRORS},
+    summary="Download the filtered analysis as a CSV summary report",
+)
+async def export_summary(
+    request: Request,
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> Response:
+    upload = await _read_upload(request, settings)
+    analysis = await run_in_threadpool(
+        analyze_dataset, upload.raw, _limits(settings), _mapping(upload), _filters(upload),
+    )
+    content = build_summary_csv(analysis, upload.filename, datetime.now(UTC))
+    return Response(
+        content,
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{report_filename(upload.filename)}"',
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
     )

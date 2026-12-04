@@ -100,9 +100,11 @@ Done: dashboard on `/upload` after validation. KPI cards, monthly revenue line (
 
 Rule-based findings computed from validated aggregates, each with evidence, baseline, filters and limitations. AI explanations only if justified, grounded in computed metrics, with a non-AI fallback.
 
-### Milestone 7 — Reporting and Export
+### Milestone 7 — Reporting and Export (done 2026-12-04)
 
 Downloadable summary of the filtered analysis, with spreadsheet formula injection protection and tests.
+
+Done: `POST /api/v1/datasets/export` returns the filtered analysis (metadata, summary, month/category/region tables, insights, notices) as a UTF-8 CSV report; text from the upload is escaped against formula injection, computed figures are not. "Download summary (CSV)" button on the dashboard exports exactly the filters on screen. CSV only (no new dependency); spec in `docs/METRICS.md`, "Export". 20 new pytest, 2 new vitest. Browser verified.
 
 ### Milestone 8 — Persistence and Security
 

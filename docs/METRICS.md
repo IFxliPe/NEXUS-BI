@@ -93,3 +93,12 @@ Limitations:
 - `excluded_rows`: added to every other finding when the `excluded_rows` rule fires.
 
 Order: severity first (alert, watch, info), then rule (`loss_making`, `month_change`, `excluded_rows`, `concentration`, `lowest_margin`, `short_history`), keeping each rule's own order. At most 8 insights. No rows used: only `excluded_rows` can appear.
+
+## Export
+
+`POST /api/v1/datasets/export` takes the same form fields as `analyze` (file, mapping, date_from, date_to, categories), runs the same analysis and returns it as a CSV report (`app/services/report.py`). It does no arithmetic of its own: every figure is the string the analysis computed. Nothing is stored.
+
+- Response: `text/csv; charset=utf-8`, UTF-8 with BOM (so Excel reads accents), CRLF line ends, `Content-Disposition: attachment; filename="<file stem>-summary.csv"` (stem reduced to `A-Z a-z 0-9 _ -`, at most 60 characters, `dataset` when empty), `Cache-Control: no-store`. CORS exposes `Content-Disposition` so the browser can use that name.
+- Layout: a block of `label,value` lines (generation time in UTC, source file name, filters, period, row counts, currency and rounding notes); a blank line; a table `section,key,revenue,cost,gross_profit,gross_margin,orders,lines,units` with one `summary` row and the `month`, `category` and `region` rows in the dashboard order; then, when present, an insights table (`rule,severity,dimension,subject,values,baseline,threshold,limitations`, evidence as `key=value; ...`) and a `notice` list. An empty `gross_margin` means not available (zero revenue).
+- Formula injection (OWASP "CSV Injection"): every text cell that can come from the upload (source file name, filter categories, category and region keys, insight subjects and evidence) is prefixed with `'` when its first non-space character is `=`, `+`, `-`, `@`, tab, CR, LF or a full-width `＝ ＋ － ＠`. Figures computed by the backend are not escaped, so a negative profit (`-5.00`) stays a number. The source file name keeps any "synthetic" label, so a report from the sample file says it is synthetic data.
+- Errors: the same as `analyze` (`{"error": {...}}` JSON with 4xx).

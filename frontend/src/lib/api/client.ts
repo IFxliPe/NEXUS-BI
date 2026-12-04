@@ -101,29 +101,78 @@ export async function validateDataset(
   return body;
 }
 
-/**
- * Send a CSV file and get revenue, cost, gross profit and gross margin,
- * computed by the backend. Nothing is stored on the server.
- */
-export async function analyzeDataset(
-  file: File,
-  options: { mapping?: ColumnMapping; filters?: Partial<AnalysisFilters> } = {},
-  signal?: AbortSignal,
-): Promise<DatasetAnalysisResponse> {
-  const { mapping, filters } = options;
+type AnalysisOptions = { mapping?: ColumnMapping; filters?: Partial<AnalysisFilters> };
+
+function analysisForm(file: File, { mapping, filters }: AnalysisOptions): FormData {
   const form = new FormData();
   form.append("file", file);
   if (mapping) form.append("mapping", JSON.stringify(mapping));
   if (filters?.date_from) form.append("date_from", filters.date_from);
   if (filters?.date_to) form.append("date_to", filters.date_to);
   if (filters?.categories?.length) form.append("categories", JSON.stringify(filters.categories));
+  return form;
+}
+
+/**
+ * Send a CSV file and get revenue, cost, gross profit and gross margin,
+ * computed by the backend. Nothing is stored on the server.
+ */
+export async function analyzeDataset(
+  file: File,
+  options: AnalysisOptions = {},
+  signal?: AbortSignal,
+): Promise<DatasetAnalysisResponse> {
   const body = await requestJson(
     "/datasets/analyze",
-    { method: "POST", body: form, timeoutMs: UPLOAD_TIMEOUT_MS },
+    { method: "POST", body: analysisForm(file, options), timeoutMs: UPLOAD_TIMEOUT_MS },
     signal,
   );
   if (!isDatasetAnalysisResponse(body)) {
     throw new ApiError("invalid_response", "The backend answer does not match the contract.");
   }
   return body;
+}
+
+const FALLBACK_REPORT_NAME = "nexus-bi-summary.csv";
+
+/** Download name from a Content-Disposition header, if it has a plain one. */
+export function reportFilename(header: string | null): string {
+  const match = header?.match(/filename="([A-Za-z0-9_.-]+)"/);
+  return match ? match[1] : FALLBACK_REPORT_NAME;
+}
+
+/**
+ * Same analysis as analyzeDataset, returned by the backend as a CSV report
+ * (formula-safe for spreadsheets). Nothing is stored on the server.
+ */
+export async function exportSummary(
+  file: File,
+  options: AnalysisOptions = {},
+  signal?: AbortSignal,
+): Promise<{ blob: Blob; filename: string }> {
+  const timeout = AbortSignal.timeout(UPLOAD_TIMEOUT_MS);
+  const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${API_PREFIX}/datasets/export`, {
+      method: "POST",
+      headers: { Accept: "text/csv, application/json" },
+      body: analysisForm(file, options),
+      cache: "no-store",
+      signal: combined,
+    });
+  } catch (cause) {
+    if (signal?.aborted) throw cause;
+    if (timeout.aborted) throw new ApiError("timeout", "The backend did not answer in time.");
+    throw new ApiError("unreachable", "The backend could not be reached.");
+  }
+  if (!response.ok) {
+    const body: unknown = await response.json().catch(() => null);
+    if (isApiErrorResponse(body)) {
+      throw new ApiError(body.error.code, body.error.message, response.status);
+    }
+    throw new ApiError("http_error", `Unexpected status ${response.status}.`, response.status);
+  }
+  const blob = await response.blob();
+  return { blob, filename: reportFilename(response.headers.get("content-disposition")) };
 }
