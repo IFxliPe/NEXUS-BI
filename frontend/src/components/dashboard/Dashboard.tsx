@@ -13,6 +13,7 @@ import { formatCount, formatDate, formatMonth, toPlotNumber } from "@/lib/format
 
 import { BarList } from "./BarList";
 import { GroupTable } from "./GroupTable";
+import { InsightList } from "./InsightList";
 import { KpiGrid } from "./KpiGrid";
 import { TrendChart } from "./TrendChart";
 
@@ -264,6 +265,7 @@ export function Dashboard({ file, mapping }: { file: File; mapping: ColumnMappin
         ) : (
           <>
             <KpiGrid summary={data.summary} />
+            <InsightList insights={data.insights} filters={data.filters} />
             <Panel title="Revenue by month">
               <TrendChart months={data.by_month} />
               <GroupTable caption="Figures by month" keyLabel="Month" groups={data.by_month} formatKey={formatMonth} />
