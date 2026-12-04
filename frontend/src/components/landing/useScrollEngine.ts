@@ -111,7 +111,11 @@ function toggle(el: HTMLElement, attr: string, on: boolean): void {
   else el.removeAttribute(attr);
 }
 
-/** Maps one frame onto the stage. Writes only transform, opacity, visibility and pointer-events. */
+/**
+ * Maps one frame onto the stage. Writes only transform, opacity, visibility and pointer-events.
+ * The prompt and the final actions are never `visibility: hidden`: they must stay reachable
+ * by Tab (focusing them scrolls their act into view, see onFocus).
+ */
 function apply(r: StageRefs, f: FrameState): void {
   r.cue.style.opacity = String(f.cueOpacity);
   r.mask.style.opacity = String(f.maskOpacity);
@@ -124,7 +128,6 @@ function apply(r: StageRefs, f: FrameState): void {
   r.ask.style.opacity = String(f.askOpacity);
   r.ask.style.transform = `translate3d(-50%,${f.askY}px,0) scale(${f.askScale})`;
   r.ask.style.pointerEvents = f.askInteractive ? "auto" : "none";
-  r.ask.style.visibility = f.askOpacity > 0 ? "visible" : "hidden";
 
   r.engine.style.opacity = String(f.engineOpacity);
   r.engine.style.visibility = f.engineOpacity > 0 ? "visible" : "hidden";
@@ -140,7 +143,6 @@ function apply(r: StageRefs, f: FrameState): void {
   r.final.style.opacity = String(f.finalOpacity);
   r.final.style.transform = `translate3d(0,${f.finalY}px,0)`;
   r.final.style.pointerEvents = f.finalInteractive ? "auto" : "none";
-  r.final.style.visibility = f.finalOpacity > 0 ? "visible" : "hidden";
 
   toggle(r.header, "data-onphoto", f.headerOnPhoto);
   r.dots.forEach((dot, i) => toggle(dot, "data-on", i === f.activeAct));

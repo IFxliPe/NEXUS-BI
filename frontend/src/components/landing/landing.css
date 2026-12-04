@@ -601,11 +601,24 @@
     grid-template-columns: 1fr;
   }
 
+  /* Centred below the header, on a page-coloured panel so the text stays
+     readable over the slabs (no blur: it would cost every video frame). */
   .ld-steps {
-    left: 5vw;
-    right: 5vw;
-    top: 24%;
+    left: 4vw;
+    right: 4vw;
+    top: 54%;
     width: auto;
+    padding: 18px 18px 4px;
+    border-radius: 18px;
+    background: color-mix(in oklab, var(--bg) 82%, transparent);
+  }
+
+  .ld-steps h2 {
+    margin-bottom: 18px;
+  }
+
+  .ld-step {
+    padding: 14px 0;
   }
 
   .ld-card {
@@ -613,7 +626,7 @@
   }
 
   .ld-art {
-    width: 110vw;
+    width: 100vw;
   }
 
   .ld-stats > div {
