@@ -14,11 +14,13 @@ NEXUS BI is a web application for exploring business data. The goal: upload a CS
 | Intelligence Sphere with its orbital time ring (WebGL2 with Canvas 2D fallback, reduced-motion support) | Implemented. Visible on `/` and `/design` |
 | Home page (hero, three Planned interface cards, planned capabilities section) | Implemented |
 | Backend health endpoint `GET /api/v1/health` | Implemented |
-| Frontend to backend connection | Planned |
+| Backend settings from environment, narrow CORS, consistent error format | Implemented |
+| Frontend to backend connection (live API status in the footer) | Implemented |
 | CSV upload and validation | Planned |
 | KPI calculations (revenue, costs, gross profit, margin) | Planned |
 | Interactive dashboard, insights, report export | Planned |
-| Automated tests and CI | Planned |
+| Backend API tests (`pytest`) | Implemented |
+| Frontend tests and CI | Planned |
 
 Roadmap: [NEXUS_BI_ROADMAP.md](NEXUS_BI_ROADMAP.md). Architecture: [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -27,7 +29,7 @@ Roadmap: [NEXUS_BI_ROADMAP.md](NEXUS_BI_ROADMAP.md). Architecture: [ARCHITECTURE
 | Part | Technology |
 |---|---|
 | Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
-| Backend | Python, FastAPI, Pydantic |
+| Backend | Python, FastAPI, Pydantic, pydantic-settings |
 
 ## Run it locally
 
@@ -41,18 +43,22 @@ npm.cmd install
 npm.cmd run dev
 ```
 
-Open `http://localhost:3000` and `http://localhost:3000/design`.
+Open `http://localhost:3000` and `http://localhost:3000/design`. The footer shows the live backend status.
+
+Optional: copy `frontend/.env.example` to `frontend/.env.local` to point at another backend URL.
 
 Backend:
 
 ```powershell
 cd backend
 py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
 Open `http://127.0.0.1:8000/api/v1/health` and `http://127.0.0.1:8000/docs`.
+
+Settings come from `NEXUS_*` environment variables or `backend/.env` (see `backend/.env.example`). Invalid values stop the server at startup. Only the origins in `NEXUS_CORS_ORIGINS` may call the API from a browser (default: `http://localhost:3000`, `http://127.0.0.1:3000`). Every error uses the format `{"error": {"code", "message", "details"}}`.
 
 ## Checks
 
@@ -60,9 +66,12 @@ Open `http://127.0.0.1:8000/api/v1/health` and `http://127.0.0.1:8000/docs`.
 cd frontend
 npm.cmd run lint
 npm.cmd run build
+
+cd ..\backend
+.\.venv\Scripts\python.exe -m pytest
 ```
 
-There are no automated tests yet (Planned).
+Frontend tests are Planned.
 
 ## Documentation
 

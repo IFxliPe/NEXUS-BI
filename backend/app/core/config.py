@@ -1,0 +1,63 @@
+"""Application settings loaded from environment variables.
+
+Settings are validated once at startup. An invalid value stops the app
+before it serves any request, instead of failing later at runtime.
+"""
+
+from functools import lru_cache
+from typing import Annotated, Literal
+from urllib.parse import urlsplit
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="NEXUS_",
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_name: str = "NEXUS BI API"
+    app_version: str = "0.2.0"
+    environment: Literal["development", "test", "production"] = "development"
+    api_prefix: str = "/api/v1"
+    # Comma-separated list in the environment, e.g.
+    # NEXUS_CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
+    cors_origins: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
+    )
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def split_origins(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [item.strip() for item in value.split(",") if item.strip()]
+        return value
+
+    @field_validator("cors_origins")
+    @classmethod
+    def check_origins(cls, origins: list[str]) -> list[str]:
+        for origin in origins:
+            if origin == "*":
+                raise ValueError("wildcard '*' is not allowed; list explicit origins")
+            parts = urlsplit(origin)
+            if parts.scheme not in ("http", "https") or not parts.netloc:
+                raise ValueError(f"invalid origin {origin!r}; expected scheme://host[:port]")
+            if parts.path or parts.query or parts.fragment:
+                raise ValueError(f"origin {origin!r} must not contain a path, query or trailing slash")
+        return origins
+
+    @field_validator("api_prefix")
+    @classmethod
+    def check_api_prefix(cls, prefix: str) -> str:
+        if not prefix.startswith("/") or prefix.endswith("/"):
+            raise ValueError("api_prefix must start with '/' and must not end with '/'")
+        return prefix
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

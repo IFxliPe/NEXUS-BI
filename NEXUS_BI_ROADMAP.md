@@ -13,17 +13,17 @@ Status words used below:
 
 | Area | State | Evidence |
 |---|---|---|
-| Backend | **Partial.** FastAPI app with one endpoint, `GET /api/v1/health`. No upload, validation, calculation, configuration or CORS. | `backend/app/main.py` (7 lines) |
+| Backend | **Partial (Milestone 2 done).** `GET /api/v1/health`, settings from `NEXUS_*` env vars validated at startup, narrow CORS, one error format, `.env.example`. No upload, validation or calculation yet. | `backend/app/`, 18 `pytest` tests pass |
 | Frontend foundation | **Done.** Next.js 16, React 19, TypeScript (strict), Tailwind 4. Design tokens, Anybody and Geist fonts, light and dark surfaces. | `npm run lint` and `npm run build` pass |
-| Frontend to backend connection | **Planned.** The frontend never calls the API. | No `fetch` to the backend anywhere |
+| Frontend to backend connection | **Done (Milestone 2).** Typed client in `frontend/src/lib/api/`; the footer shows the live health answer, or offline with Retry. | Browser verified: online, offline, and a non-allowed origin blocked by CORS |
 | Home page `/` | **Done (Milestone 1).** Hero with the sphere, time ring and three Planned cards; light planned capabilities section. The first hero is deleted. | Browser verified at 1440, 768 and 390 px |
 | Design reference `/design` | **Done.** Colours with calculated contrast ratios, type, spacing, light section, and three live Intelligence Spheres. | Browser verified |
 | Intelligence Sphere | **Done.** Static sphere, slow rotation and breathing, pointer influence on desktop, pause when hidden or off screen, reduced motion. **Hybrid renderer: WebGL2 first, Canvas 2D fallback.** | `docs/reviews/WEBGL2_PERFORMANCE_EVALUATION.md`, section 12 |
 | Orbital time ring | **Done.** Fourth particle layer, drawn by both renderers. | `docs/reviews/milestone-1/MILESTONE_1_REVIEW.md` |
 | Floating interface cards | **Done.** Three cards, each marked Planned, no business figures. | Same |
-| Automated tests | **Planned.** There are no frontend or backend tests. | No `tests/`, no test script |
+| Automated tests | **Partial.** Backend `pytest` (settings, health contract, CORS, error format). No frontend tests. | `backend/tests/` |
 | Continuous integration | **Planned.** | No `.github/workflows` |
-| Git | Milestone 1 is pushed to `origin/main` (2026-11-30). Each later push needs the owner's authorisation. | `git status` |
+| Git | Milestone 1 is pushed to `origin/main` (2026-11-30). Milestone 2 is committed locally, not pushed. Each push needs the owner's authorisation. | `git status` |
 
 Known technical debt:
 
@@ -65,7 +65,7 @@ Acceptance criteria:
 
 Risks: the ring adds a fourth layer to the shader and to the Canvas 2D renderer (both must match, which is checked by pixel comparison); the cards use translucent surfaces over an animated canvas (a real blur is expensive, so a non-blurred glass look is the default and any blur is measured first).
 
-### Milestone 2 — Application Architecture
+### Milestone 2 — Application Architecture (done 2026-12-04, local)
 
 Goal: a frontend and a backend that talk to each other in a structured, configurable way.
 
