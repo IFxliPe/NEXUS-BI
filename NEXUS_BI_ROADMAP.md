@@ -106,9 +106,11 @@ Downloadable summary of the filtered analysis, with spreadsheet formula injectio
 
 Done: `POST /api/v1/datasets/export` returns the filtered analysis (metadata, summary, month/category/region tables, insights, notices) as a UTF-8 CSV report; text from the upload is escaped against formula injection, computed figures are not. "Download summary (CSV)" button on the dashboard exports exactly the filters on screen. CSV only (no new dependency); spec in `docs/METRICS.md`, "Export". 20 new pytest, 2 new vitest. Browser verified.
 
-### Milestone 8 — Persistence and Security
+### Milestone 8 — Persistence and Security (done 2026-12-05)
 
 Evaluate PostgreSQL where persistence is justified; authentication and authorisation before any private data is stored; retention and deletion rules; secure configuration; security review.
+
+Done: persistence evaluated and **not** justified yet (no feature needs stored data); the app stays stateless and any future storage must ship with auth, retention and delete (`docs/SECURITY.md`). Security headers on API and web app (CSP), per-IP rate limit on dataset routes, request body cap that also covers chunked uploads (found in the security review), production refuses non-HTTPS CORS origins. pip-audit and npm audit clean.
 
 ### Milestone 9 — Quality Assurance
 

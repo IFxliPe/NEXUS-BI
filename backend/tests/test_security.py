@@ -182,3 +182,25 @@ def test_body_limit_ignores_other_paths() -> None:
     consumed, sent = run_streamed(limit=1024, chunks=50, path="/api/v1/health")
     assert consumed == 50
     assert sent[0]["status"] == 200
+
+
+def test_chunked_upload_is_cut_by_the_app() -> None:
+    settings = Settings(
+        _env_file=None, environment="test", cors_origins=[ALLOWED_ORIGIN],
+        rate_limit_per_minute=0, upload_max_bytes=100,
+    )
+    head = b'--B\r\nContent-Disposition: form-data; name="file"; filename="a.csv"\r\nContent-Type: text/csv\r\n\r\n'
+
+    def body():
+        yield head
+        for _ in range(40):
+            yield b"a,b\n" * 1024
+        yield b"\r\n--B--\r\n"
+
+    response = TestClient(create_app(settings)).post(
+        VALIDATE, content=body(), headers={"Content-Type": "multipart/form-data; boundary=B", "Origin": ALLOWED_ORIGIN},
+    )
+    assert response.status_code == 413
+    assert response.json()["error"]["message"] == "The request is larger than the upload limit."
+    assert response.headers.get("access-control-allow-origin") == ALLOWED_ORIGIN
+    assert_security_headers(response)
