@@ -8,7 +8,7 @@ from functools import lru_cache
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -65,6 +65,15 @@ class Settings(BaseSettings):
         if not prefix.startswith("/") or prefix.endswith("/"):
             raise ValueError("api_prefix must start with '/' and must not end with '/'")
         return prefix
+
+    @model_validator(mode="after")
+    def check_production(self) -> "Settings":
+        # In production the browser talks to the API over HTTPS only.
+        if self.environment == "production":
+            plain = [origin for origin in self.cors_origins if not origin.startswith("https://")]
+            if plain:
+                raise ValueError(f"production CORS origins must use https://, got {plain}")
+        return self
 
 
 @lru_cache

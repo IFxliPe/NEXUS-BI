@@ -42,3 +42,19 @@ def test_invalid_environment_stops_startup(monkeypatch: pytest.MonkeyPatch) -> N
 def test_invalid_api_prefix_stops_startup(prefix: str) -> None:
     with pytest.raises(ValidationError):
         Settings(_env_file=None, api_prefix=prefix)
+
+
+@pytest.mark.parametrize("origin", ["http://example.com", "http://localhost:3000"])
+def test_production_refuses_plain_http_origins(origin: str) -> None:
+    with pytest.raises(ValidationError, match="https"):
+        Settings(_env_file=None, environment="production", cors_origins=[origin])
+
+
+def test_production_accepts_https_origins() -> None:
+    settings = Settings(_env_file=None, environment="production", cors_origins=["https://nexus.example.com"])
+    assert settings.cors_origins == ["https://nexus.example.com"]
+
+
+def test_development_accepts_local_http_origin() -> None:
+    settings = Settings(_env_file=None, environment="development", cors_origins=["http://localhost:3000"])
+    assert settings.cors_origins == ["http://localhost:3000"]

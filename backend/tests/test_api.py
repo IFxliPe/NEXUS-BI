@@ -72,7 +72,7 @@ def test_unexpected_error_hides_internals(settings: Settings) -> None:
 
 
 def test_docs_hidden_in_production() -> None:
-    settings = Settings(_env_file=None, environment="production")
+    settings = Settings(_env_file=None, environment="production", cors_origins=["https://nexus.example.com"])
     client = TestClient(create_app(settings))
 
     assert client.get("/docs").status_code == 404
