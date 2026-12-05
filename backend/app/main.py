@@ -4,11 +4,12 @@ from collections.abc import Callable
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.datasets import FORM_OVERHEAD_BYTES
 from app.api.datasets import router as datasets_router
 from app.api.health import router as health_router
 from app.core.config import Settings, get_settings
 from app.core.errors import register_error_handlers
-from app.core.security import RateLimitMiddleware, SecurityHeadersMiddleware
+from app.core.security import BodySizeLimitMiddleware, RateLimitMiddleware, SecurityHeadersMiddleware
 
 
 def create_app(settings: Settings | None = None, *, clock: Callable[[], float] = time.monotonic) -> FastAPI:
@@ -26,8 +27,13 @@ def create_app(settings: Settings | None = None, *, clock: Callable[[], float] =
 
     datasets_prefix = f"{settings.api_prefix}/datasets"
     # Middleware added later wraps the earlier ones. Order, outermost first:
-    # security headers, CORS, rate limit. CORS sits outside the rate limit
-    # so the browser can read a 429 answer.
+    # security headers, CORS, rate limit, body size limit. CORS sits outside
+    # the limits so the browser can read a 429 or 413 answer.
+    app.add_middleware(
+        BodySizeLimitMiddleware,
+        max_bytes=settings.upload_max_bytes + FORM_OVERHEAD_BYTES,
+        path_prefix=datasets_prefix,
+    )
     app.add_middleware(
         RateLimitMiddleware, limit=settings.rate_limit_per_minute, path_prefix=datasets_prefix, clock=clock,
     )

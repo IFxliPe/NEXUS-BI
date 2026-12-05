@@ -131,3 +131,54 @@ def test_rate_limited_answer_keeps_cors_header() -> None:
     )
     assert response.status_code == 429
     assert response.headers.get("access-control-allow-origin") == ALLOWED_ORIGIN
+
+
+# --- body size limit ----------------------------------------------------------
+
+import asyncio  # noqa: E402
+
+from app.core.security import BodySizeLimitMiddleware  # noqa: E402
+
+
+def run_streamed(limit: int, chunks: int, chunk_size: int = 1024, path: str = VALIDATE):
+    """Stream `chunks` body messages (no Content-Length) through the middleware."""
+    consumed = 0
+    sent: list[dict] = []
+
+    async def receive() -> dict:
+        nonlocal consumed
+        consumed += 1
+        return {"type": "http.request", "body": b"x" * chunk_size, "more_body": consumed < chunks}
+
+    async def send(message: dict) -> None:
+        sent.append(message)
+
+    async def app(scope, receive, send) -> None:
+        while (await receive()).get("more_body"):
+            pass
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": b"ok"})
+
+    middleware = BodySizeLimitMiddleware(app, max_bytes=limit, path_prefix="/api/v1/datasets")
+    scope = {"type": "http", "method": "POST", "path": path, "headers": []}
+    asyncio.run(middleware(scope, receive, send))
+    return consumed, sent
+
+
+def test_body_limit_stops_reading_a_chunked_body() -> None:
+    consumed, sent = run_streamed(limit=10 * 1024, chunks=1000)
+    assert consumed <= 11
+    assert sent[0]["status"] == 413
+    assert b"file_too_large" in sent[1]["body"]
+
+
+def test_body_limit_lets_small_bodies_through() -> None:
+    consumed, sent = run_streamed(limit=10 * 1024, chunks=5)
+    assert consumed == 5
+    assert sent[0]["status"] == 200
+
+
+def test_body_limit_ignores_other_paths() -> None:
+    consumed, sent = run_streamed(limit=1024, chunks=50, path="/api/v1/health")
+    assert consumed == 50
+    assert sent[0]["status"] == 200
