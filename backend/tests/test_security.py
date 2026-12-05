@@ -54,3 +54,80 @@ def test_datasets_answers_are_not_cached(client: TestClient) -> None:
 
 def test_health_is_not_marked_no_store(client: TestClient) -> None:
     assert client.get(HEALTH).headers.get("cache-control") != "no-store"
+
+
+# --- rate limit -------------------------------------------------------------
+
+VALID_CSV = b"order_id,order_date,category,quantity,unit_price,unit_cost\nA-1,2025-01-02,Home,1,2.50,1.00\n"
+
+
+class FakeClock:
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def limited_client(limit: int, clock: FakeClock | None = None) -> TestClient:
+    settings = Settings(
+        _env_file=None, environment="test", cors_origins=[ALLOWED_ORIGIN], rate_limit_per_minute=limit,
+    )
+    app = create_app(settings, clock=clock) if clock else create_app(settings)
+    return TestClient(app)
+
+
+def post_csv(client: TestClient):
+    return client.post(VALIDATE, files={"file": ("data.csv", VALID_CSV, "text/csv")})
+
+
+def test_rate_limit_blocks_after_limit() -> None:
+    client = limited_client(2)
+    assert post_csv(client).status_code == 200
+    assert post_csv(client).status_code == 200
+    response = post_csv(client)
+    assert response.status_code == 429
+    assert response.json()["error"]["code"] == "too_many_requests"
+    retry_after = response.headers.get("retry-after", "")
+    assert retry_after.isdigit() and int(retry_after) > 0
+    assert response.headers.get("cache-control") == "no-store"
+    assert_security_headers(response)
+
+
+def test_rate_limit_ignores_health() -> None:
+    client = limited_client(2)
+    for _ in range(5):
+        assert client.get(HEALTH).status_code == 200
+
+
+def test_rate_limit_ignores_preflight() -> None:
+    client = limited_client(1)
+    preflight_headers = {"Origin": ALLOWED_ORIGIN, "Access-Control-Request-Method": "POST"}
+    for _ in range(3):
+        assert client.options(VALIDATE, headers=preflight_headers).status_code == 200
+    assert post_csv(client).status_code == 200
+
+
+def test_rate_limit_zero_disables() -> None:
+    client = limited_client(0)
+    for _ in range(5):
+        assert post_csv(client).status_code == 200
+
+
+def test_rate_limit_window_resets() -> None:
+    clock = FakeClock()
+    client = limited_client(1, clock)
+    assert post_csv(client).status_code == 200
+    assert post_csv(client).status_code == 429
+    clock.now += 61
+    assert post_csv(client).status_code == 200
+
+
+def test_rate_limited_answer_keeps_cors_header() -> None:
+    client = limited_client(1)
+    post_csv(client)
+    response = client.post(
+        VALIDATE, files={"file": ("data.csv", VALID_CSV, "text/csv")}, headers={"Origin": ALLOWED_ORIGIN},
+    )
+    assert response.status_code == 429
+    assert response.headers.get("access-control-allow-origin") == ALLOWED_ORIGIN

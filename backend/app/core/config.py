@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     upload_max_rows: int = Field(default=50_000, gt=0)
     upload_max_columns: int = Field(default=50, gt=1)
 
+    # Requests per client IP per minute on the dataset routes; 0 disables.
+    rate_limit_per_minute: int = Field(default=30, ge=0)
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def split_origins(cls, value: object) -> object:

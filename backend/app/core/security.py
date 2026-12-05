@@ -1,11 +1,18 @@
-"""HTTP hardening for the API: security headers on every answer.
+"""HTTP hardening for the API: security headers and a request rate limit.
 
 The middleware is pure ASGI (no BaseHTTPMiddleware) so it adds headers to
 streamed and error answers alike, without buffering bodies.
 """
 
+import math
+import time
+from collections.abc import Callable
+
 from starlette.datastructures import MutableHeaders
+from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from app.schemas.errors import ErrorBody, ErrorResponse
 
 # The API only answers JSON and CSV downloads: nothing may be framed, run as
 # a script, or sniffed into another content type.
@@ -45,3 +52,82 @@ class SecurityHeadersMiddleware:
             await send(message)
 
         await self.app(scope, receive, send_with_headers)
+
+
+class RateLimitMiddleware:
+    """Fixed-window request limit per client IP for paths under `path_prefix`.
+
+    State lives in this process only: with several workers or servers each
+    one counts on its own. CORS preflights (OPTIONS) are never counted.
+    A `limit` of 0 disables the check.
+    """
+
+    MAX_TRACKED_CLIENTS = 10_000
+
+    def __init__(
+        self,
+        app: ASGIApp,
+        *,
+        limit: int,
+        path_prefix: str,
+        window_seconds: int = 60,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self.app = app
+        self.limit = limit
+        self.path_prefix = path_prefix
+        self.window_seconds = window_seconds
+        self.clock = clock
+        # client ip -> (window start, requests counted in that window)
+        self._windows: dict[str, tuple[float, int]] = {}
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if (
+            self.limit <= 0
+            or scope["type"] != "http"
+            or scope["method"] == "OPTIONS"
+            or not scope["path"].startswith(self.path_prefix)
+        ):
+            await self.app(scope, receive, send)
+            return
+
+        retry_after = self._hit(_client_ip(scope))
+        if retry_after is None:
+            await self.app(scope, receive, send)
+            return
+        body = ErrorResponse(error=ErrorBody(
+            code="too_many_requests",
+            message="Too many requests. Wait a moment and try again.",
+            details=None,
+        ))
+        response = JSONResponse(
+            status_code=429, content=body.model_dump(), headers={"Retry-After": str(retry_after)},
+        )
+        await response(scope, receive, send)
+
+    def _hit(self, client: str) -> int | None:
+        """Count one request; return seconds to wait when over the limit, else None."""
+        now = self.clock()
+        start, count = self._windows.get(client, (now, 0))
+        if now - start >= self.window_seconds:
+            start, count = now, 0
+        if count >= self.limit:
+            return max(1, math.ceil(start + self.window_seconds - now))
+        if client not in self._windows and len(self._windows) >= self.MAX_TRACKED_CLIENTS:
+            self._prune(now)
+        self._windows[client] = (start, count + 1)
+        return None
+
+    def _prune(self, now: float) -> None:
+        expired = [ip for ip, (start, _) in self._windows.items() if now - start >= self.window_seconds]
+        for ip in expired:
+            del self._windows[ip]
+        if len(self._windows) >= self.MAX_TRACKED_CLIENTS:
+            # Still full of active clients: forget the oldest windows.
+            for ip, _ in sorted(self._windows.items(), key=lambda item: item[1][0])[: self.MAX_TRACKED_CLIENTS // 10]:
+                del self._windows[ip]
+
+
+def _client_ip(scope: Scope) -> str:
+    client = scope.get("client")
+    return client[0] if client else "unknown"

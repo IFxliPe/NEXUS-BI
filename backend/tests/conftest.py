@@ -10,7 +10,7 @@ ALLOWED_ORIGIN = "http://localhost:3000"
 @pytest.fixture
 def settings() -> Settings:
     # _env_file=None: tests never depend on a developer's local .env file.
-    return Settings(_env_file=None, environment="test", cors_origins=[ALLOWED_ORIGIN])
+    return Settings(_env_file=None, environment="test", cors_origins=[ALLOWED_ORIGIN], rate_limit_per_minute=0)
 
 
 @pytest.fixture
