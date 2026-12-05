@@ -22,7 +22,8 @@ NEXUS BI is a web application for exploring business data. The goal: upload a CS
 | Report export (`POST /api/v1/datasets/export`: filtered summary as CSV, protected against spreadsheet formula injection; "Download summary" on the dashboard) | Implemented |
 | Backend API tests (`pytest`) | Implemented |
 | Frontend unit tests (Vitest: motion math, NEXUS mask geometry, scroll frame, theme, i18n, API client) | Implemented |
-| CI | Planned |
+| End-to-end and accessibility tests (Playwright + axe at 1440 and 390 px; see `docs/QA.md`) | Implemented |
+| CI (GitHub Actions: tests, coverage, lint, types, build, audits, end-to-end) | Implemented |
 
 Roadmap: [NEXUS_BI_ROADMAP.md](NEXUS_BI_ROADMAP.md). Architecture: [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -67,15 +68,15 @@ Settings come from `NEXUS_*` environment variables or `backend/.env` (see `backe
 ```powershell
 cd frontend
 npm.cmd test
-npx.cmd tsc --noEmit
+npm.cmd run typecheck
 npm.cmd run lint
 npm.cmd run build
 
 cd ..\backend
-.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m pytest --cov=app
 ```
 
-Frontend tests cover pure modules only (no component or browser tests yet).
+End-to-end tests (Playwright) need a build made for the test backend port: see [docs/QA.md](docs/QA.md).
 
 ## Documentation
 

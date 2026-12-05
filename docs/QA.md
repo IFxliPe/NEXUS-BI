@@ -1,0 +1,56 @@
+# Quality assurance
+
+What is tested, how to run it, and what is still checked by hand.
+
+## Test layers
+
+| Layer | Tool | Where | What it covers |
+|---|---|---|---|
+| Backend unit and API | pytest, pytest-cov | `backend/tests` | CSV validation, metrics (Decimal, rounding), insights, export (formula injection), settings, security middleware (headers, rate limit, body size), error format. CI fails under 90% line coverage. |
+| Frontend unit | Vitest | `frontend/src/**/*.test.ts` | Pure modules: motion math, NEXUS mask geometry, scroll frames, theme, i18n, API client, number formatting. |
+| End-to-end | Playwright (Chromium) | `frontend/e2e` | Real production build plus real backend. Landing: every act renders, last call to action reachable, theme toggle persists, language menu, reduced motion gives static sections. Upload: sample file validated, dashboard built, revenue matches a value computed by the test itself from the CSV, export returns the same figure with the expected file name, non-CSV file rejected. No console errors. |
+| Accessibility | axe-core via Playwright | `frontend/e2e` | WCAG 2.0-2.2 A/AA rules; serious and critical violations fail. Landing (dark and light), upload page, dashboard (dark and light). |
+| Responsive | Playwright projects | `frontend/e2e` | Every E2E test runs at 1440×900 (desktop) and 390×844 (mobile); pages must not scroll sideways. |
+| Static checks | ESLint, TypeScript | `frontend` | `npm run lint`, `npm run typecheck`. |
+| Dependencies | pip-audit, npm audit | CI | Known vulnerabilities (npm: high and above). |
+
+## Run locally (Windows, PowerShell)
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m pytest --cov=app
+
+cd ..\frontend
+npm.cmd run lint
+npm.cmd run typecheck
+npm.cmd test
+
+# End-to-end: build against the E2E backend port, then run.
+# Playwright starts the backend (port 8100) and `next start` (port 3100) itself.
+$env:NEXT_PUBLIC_API_BASE_URL = "http://127.0.0.1:8100"
+npm.cmd run build
+npx.cmd playwright install chromium   # first time only
+npm.cmd run test:e2e
+```
+
+Run Vitest from PowerShell: under Git Bash the suites fail to start (environment issue, not a test failure).
+After the E2E build, rebuild without the variable (or with your own `.env.local`) before using `npm start` for normal work.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push to `main` and every pull request:
+
+1. `backend`: pytest with coverage (minimum 90%), pip-audit.
+2. `frontend`: lint, typecheck, Vitest, production build, npm audit.
+3. `e2e` (after both pass): Playwright with axe; the HTML report is uploaded when it fails.
+
+## Findings fixed during M9
+
+- Light theme accent `#16968c` had 3.26:1 contrast as text and behind white button text (axe `color-contrast`). Changed to `#0f766e` (about 4.9:1 on the page, 5.5:1 with white text).
+
+## Still manual
+
+- Performance: Lighthouse on a production build (scores in the project status; re-measured at M10).
+- Screen reader pass (NVDA or VoiceOver) and full keyboard walkthrough.
+- Browsers other than Chromium (Firefox, Safari).
+- Visual review of the scroll animation itself (E2E checks layout and states, not how motion looks).
