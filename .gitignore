@@ -43,3 +43,7 @@ NEXUS_BI_MASTER_AUTONOMOUS_DEVELOPMENT_PROTOCOL.md
 CLAUDE.md
 .playwright-mcp/
 .superpowers/
+
+# --- Playwright ---
+test-results/
+playwright-report/

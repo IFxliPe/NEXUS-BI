@@ -1,0 +1,59 @@
+import { expect, test } from "@playwright/test";
+import { collectErrors, expectNoHorizontalScroll, expectNoSeriousA11yViolations } from "./helpers";
+
+test.describe("landing", () => {
+  test("renders every act without errors or sideways scroll", async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: "NEXUS" })).toBeVisible();
+    await expectNoHorizontalScroll(page);
+
+    // Scroll through the acts to the last one; its call to action must be reachable.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const upload = page.locator("#act-start").getByRole("link", { name: "Upload a CSV" });
+    await expect(upload).toBeVisible();
+    await expect(upload).toHaveAttribute("href", "/upload");
+    await expectNoHorizontalScroll(page);
+    expect(errors).toEqual([]);
+  });
+
+  test("theme toggle switches and persists the theme", async ({ page }) => {
+    await page.goto("/");
+    const html = page.locator("html");
+    const before = await html.getAttribute("data-theme");
+    const after = before === "dark" ? "light" : "dark";
+
+    await page.getByRole("button", { name: /^Switch to (light|dark) theme$/ }).first().click();
+    await expect(html).toHaveAttribute("data-theme", after);
+
+    await page.reload();
+    await expect(html).toHaveAttribute("data-theme", after);
+  });
+
+  test("language menu changes the page language", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { expanded: false, name: /language|EN/i }).first().click();
+    await page.getByRole("menuitemradio", { name: "Español" }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expect(page.locator("#act-start").getByRole("link", { name: "Subir un CSV" })).toBeAttached();
+  });
+
+  test("reduced motion shows the acts as static sections", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await expect(page.locator(".landing")).toHaveAttribute("data-static", "");
+    await expect(page.getByRole("heading", { name: "NEXUS", level: 1 })).toBeVisible();
+    await expectNoHorizontalScroll(page);
+  });
+
+  for (const theme of ["dark", "light"] as const) {
+    test(`has no serious accessibility violations (${theme}, static)`, async ({ page }) => {
+      await page.addInitScript((t) => localStorage.setItem("nexus-theme", t), theme);
+      // Static mode: axe checks the final layout, not frames mid-animation.
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("/");
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await expectNoSeriousA11yViolations(page);
+    });
+  }
+});
