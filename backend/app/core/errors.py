@@ -15,6 +15,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.core.security import SECURITY_HEADERS
 from app.schemas.errors import ErrorBody, ErrorDetail, ErrorResponse
 
 logger = logging.getLogger("nexus.errors")
@@ -79,7 +80,9 @@ async def validation_exception_handler(_: Request, exc: RequestValidationError) 
 
 async def unhandled_exception_handler(_: Request, exc: Exception) -> JSONResponse:
     logger.exception("Unhandled error", exc_info=exc)
-    return _response(500, "internal_error", "An unexpected error occurred.")
+    # This handler runs in Starlette's outermost error middleware, outside
+    # SecurityHeadersMiddleware, so it adds the headers itself.
+    return _response(500, "internal_error", "An unexpected error occurred.", headers=dict(SECURITY_HEADERS))
 
 
 def register_error_handlers(app: FastAPI) -> None:
