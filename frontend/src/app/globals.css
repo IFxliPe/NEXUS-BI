@@ -45,7 +45,7 @@
   --line: rgb(21 20 28 / 0.12);
   --surface: #ffffff;
   --grid: rgb(21 20 28 / 0.05);
-  --accent: #16968c;
+  --accent: #0f766e; /* 4.5:1+ as text on the page and behind white text (axe, M9) */
   --warn: #8a5a00;
   --glass-bg: rgb(255 255 255 / 0.58);
   --glass-line: rgb(255 255 255 / 0.95);
