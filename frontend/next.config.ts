@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { buildSecurityHeaders } from "./src/lib/securityHeaders";
 
 const nextConfig: NextConfig = {
   images: {
@@ -8,6 +9,15 @@ const nextConfig: NextConfig = {
     // DEV ONLY: the landing slabs poster is hosted by a third party
     // (motionsites.ai). Remove this pattern when our own video replaces it (M10).
     remotePatterns: [new URL("https://d2ol7oe51mr4n9.cloudfront.net/**")],
+  },
+  // Do not advertise the framework in every answer.
+  poweredByHeader: false,
+  async headers() {
+    const headers = buildSecurityHeaders(
+      process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000",
+      process.env.NODE_ENV === "development",
+    );
+    return [{ source: "/:path*", headers }];
   },
   turbopack: {
     rules: {
